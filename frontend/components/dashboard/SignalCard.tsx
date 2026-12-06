@@ -5,6 +5,7 @@ import { useDashboardStore } from "@/lib/store";
 import { formatNumber, formatPrice, formatVolume, getSignalLevel, type CandleData } from "@/lib/utils";
 import { buildSignalPayloadFromCandles } from "@/lib/indicators";
 import { runSignalBacktest } from "@/lib/chartAnalytics";
+import { recordBacktest } from "@/lib/signalStats";
 import type { FuturesIntelPayload } from "@/app/api/market/futures/[symbol]/route";
 import { TrendingUp, TrendingDown, Minus, HelpCircle, Compass } from "lucide-react";
 
@@ -60,6 +61,15 @@ export default function SignalCard() {
   }, [activeSymbol]);
 
   const backtestReport = runSignalBacktest(candles);
+
+  // Sinyal karnesi: sonuçları coin/zaman dilimi bazında kaydet (en fazla 5 dk'da bir)
+  const reportTrades = backtestReport?.totalTrades ?? 0;
+  const reportWinRate = backtestReport?.winRatePct ?? 0;
+  useEffect(() => {
+    if (!backtestReport || candles.length < 60) return;
+    recordBacktest(activeSymbol, activeInterval, backtestReport);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSymbol, activeInterval, reportTrades, reportWinRate]);
 
   // Çoklu Zaman Dilimi (1m, 5m, 15m, 1h, 4h) Canlı Sinyal Pusulası
   useEffect(() => {

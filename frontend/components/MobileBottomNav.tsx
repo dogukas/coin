@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Radar, LayoutGrid, Coins } from "lucide-react";
+import { Home, Radar, LayoutGrid, Coins, Wallet } from "lucide-react";
 
 interface NavItem {
   href: string;
@@ -15,6 +15,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/radar", label: "Pump Radar", icon: Radar },
   { href: "/screener", label: "Tarayıcı", icon: LayoutGrid },
   { href: "/mexc", label: "MEXC", icon: Coins },
+  { href: "/portfolio", label: "Portföy", icon: Wallet },
 ];
 
 export default function MobileBottomNav() {
@@ -27,7 +28,7 @@ export default function MobileBottomNav() {
 
       <nav
         aria-label="Mobil alt menü"
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#08090b]/95 backdrop-blur-xl border-t border-white/10 grid grid-cols-4 items-center px-1 pt-1.5 safe-area-bottom shadow-[0_-8px_30px_rgba(0,0,0,0.65)]"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#08090b]/95 backdrop-blur-xl border-t border-white/10 grid grid-cols-5 items-center px-1 pt-1.5 safe-area-bottom shadow-[0_-8px_30px_rgba(0,0,0,0.65)]"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

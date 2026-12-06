@@ -11,6 +11,11 @@ const PumpAlerts = dynamic(
   { ssr: false }
 );
 
+const PriceAlertChecker = dynamic(
+  () => import("@/components/tools/PriceAlertChecker"),
+  { ssr: false }
+);
+
 function ThemeController() {
   const signalData = useDashboardStore((s) => s.signalData);
 
@@ -47,6 +52,7 @@ export default function ClientProviders() {
     <>
       <ThemeController />
       <PumpAlerts />
+      <PriceAlertChecker />
     </>
   );
 }

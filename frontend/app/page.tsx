@@ -30,6 +30,7 @@ import {
   LayoutGrid,
   Target,
   Coins,
+  Wallet,
   Radar,
   Sparkles,
   Star,
@@ -466,6 +467,11 @@ export default function DashboardPage() {
           <Link href="/mexc" className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 hover:border-emerald-500/40 transition-all font-semibold text-xs shadow-[0_0_15px_rgba(16,185,129,0.1)]">
             <Coins size={14} />
             MEXC Terminal
+          </Link>
+
+          <Link href="/portfolio" className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 border border-cyan-500/20 hover:border-cyan-500/40 transition-all font-semibold text-xs">
+            <Wallet size={14} />
+            Portföy
           </Link>
 
           {/* Whale Alert Threshold Dropdown */}

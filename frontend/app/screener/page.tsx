@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, Loader2, LayoutGrid, ArrowUpRight, ArrowDownRight,
-  TrendingUp, Search, RefreshCw, Flame, BarChart2, Zap
+  TrendingUp, Search, RefreshCw, Flame, BarChart2, Zap, List
 } from "lucide-react";
 import { getSignalColor, formatPrice, API_URL } from "@/lib/utils";
 import { useDashboardStore } from "@/lib/store";
 import MobileBottomNav from "@/components/MobileBottomNav";
+import MarketHeatmap from "@/components/dashboard/MarketHeatmap";
 
 // ── Tipler ──────────────────────────────────────────────────────────────────
 interface EnrichedCoin {
@@ -72,6 +73,7 @@ export default function ScreenerPage() {
   const [search, setSearch]         = useState("");
   const [filter, setFilter]         = useState<FilterType>("all");
   const [sortBy, setSortBy]         = useState<"mcap" | "signal" | "volume" | "change">("mcap");
+  const [viewMode, setViewMode]     = useState<"list" | "heatmap">("list");
 
   const openCoinInTerminal = (sym: string) => {
     const normalized = sym.toUpperCase().endsWith("USDT")
@@ -168,6 +170,36 @@ export default function ScreenerPage() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Görünüm Seçici: Liste / Isı Haritası */}
+          <div className="flex items-center bg-white/5 border border-white/10 rounded-lg p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`flex items-center gap-1 px-2 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                viewMode === "list"
+                  ? "bg-violet-600 text-white"
+                  : "text-gray-400 hover:text-white"
+              }`}
+              title="Liste görünümü"
+            >
+              <List size={12} />
+              <span className="hidden sm:inline">Liste</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("heatmap")}
+              className={`flex items-center gap-1 px-2 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                viewMode === "heatmap"
+                  ? "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40"
+                  : "text-gray-400 hover:text-white"
+              }`}
+              title="Isı Haritası (Heatmap)"
+            >
+              <LayoutGrid size={12} />
+              <span>Heatmap</span>
+            </button>
+          </div>
+
           {loading && <Loader2 size={14} className="text-gray-500 animate-spin" />}
           {lastUpdated && (
             <span className="text-[10px] text-gray-600 font-mono hidden md:block">
@@ -305,6 +337,8 @@ export default function ScreenerPage() {
               Filtreleri temizle
             </button>
           </div>
+        ) : viewMode === "heatmap" ? (
+          <MarketHeatmap coins={displayed} onSelectCoin={openCoinInTerminal} />
         ) : (
           <>
             {/* Mobil Kart Görünümü (< md) */}
