@@ -32,6 +32,7 @@ import {
   Coins,
   Wallet,
   Crown,
+  Globe,
   Radar,
   Sparkles,
   Star,
@@ -455,7 +456,7 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          {/* Mobile VIP 4'lü Ekran kısayolu */}
+          {/* Mobile VIP 4'lü Ekran & İstihbarat kısayolları */}
           <Link
             href="/quad"
             className="sm:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-300 text-[10px] font-extrabold"
@@ -465,9 +466,23 @@ export default function DashboardPage() {
             <span>4×</span>
           </Link>
 
+          <Link
+            href="/intel"
+            className="sm:hidden inline-flex items-center p-1.5 rounded-lg bg-indigo-500/15 border border-indigo-400/35 text-indigo-300"
+            title="Piyasa İstihbaratı (Makro / Funding / DEX)"
+            aria-label="Piyasa İstihbaratı"
+          >
+            <Globe size={13} />
+          </Link>
+
           <Link href="/quad" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500/20 to-yellow-500/15 text-amber-200 hover:from-amber-500/30 hover:to-yellow-500/25 border border-amber-400/40 transition-all font-bold text-xs shadow-[0_0_16px_rgba(245,158,11,0.2)]">
             <Crown size={13} className="text-amber-300" />
             <span>VIP 4&apos;lü</span>
+          </Link>
+
+          <Link href="/intel" className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25 border border-indigo-400/35 transition-all font-bold text-xs">
+            <Globe size={13} className="text-indigo-300" />
+            <span>İstihbarat</span>
           </Link>
 
           <Link href="/radar" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 hover:from-emerald-500/30 hover:to-teal-500/30 border border-emerald-400/40 transition-all font-bold text-xs shadow-[0_0_18px_rgba(16,185,129,0.25)]">
