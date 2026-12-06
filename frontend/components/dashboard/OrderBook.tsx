@@ -240,7 +240,7 @@ export default function OrderBook({ symbol, exchange = "binance" }: OrderBookPro
 
       {/* 🐋 Balina Duvarları Özet HUD */}
       {(topBidWall || topAskWall) && (
-        <div className="mb-2 p-1.5 rounded-lg bg-white/[0.02] border border-white/5 flex items-center justify-between gap-1 text-[10px] font-sans">
+        <div className="mb-2 p-1.5 rounded-lg bg-white/[0.02] border border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[10px] font-sans">
           {topBidWall ? (
             <div className="flex items-center gap-1 text-emerald-400 font-semibold truncate">
               <ShieldCheck size={11} className="shrink-0" />
@@ -253,7 +253,7 @@ export default function OrderBook({ symbol, exchange = "binance" }: OrderBookPro
           )}
 
           {topAskWall ? (
-            <div className="flex items-center gap-1 text-rose-400 font-semibold truncate text-right">
+            <div className="flex items-center gap-1 text-rose-400 font-semibold truncate sm:text-right">
               <ShieldAlert size={11} className="shrink-0" />
               <span>Satış Duvarı:</span>
               <span className="font-mono text-white">${topAskWall.price.toFixed(topAskWall.price < 1 ? 4 : 2)}</span>

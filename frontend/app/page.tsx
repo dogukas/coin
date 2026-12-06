@@ -29,7 +29,6 @@ import {
   PanelLeft,
   LayoutGrid,
   Target,
-  Home,
   Coins,
   Radar,
   Sparkles,
@@ -40,12 +39,18 @@ import {
   ArrowUpDown,
   TrendingUp,
   TrendingDown,
+  Search,
+  ChevronDown,
+  X,
+  BarChart3,
+  LineChart,
 } from "lucide-react";
 
 import GlobalMarketPanel from "@/components/dashboard/GlobalMarketPanel";
 import AiCopilot from "@/components/dashboard/AiCopilot";
 import SmartMoneyInflowRadar from "@/components/dashboard/SmartMoneyInflowRadar";
 import ChartErrorBoundary from "@/components/charts/ChartErrorBoundary";
+import MobileBottomNav from "@/components/MobileBottomNav";
 
 // Dynamic import for chart (no SSR — requires browser APIs)
 const CandlestickChart = dynamic(
@@ -94,6 +99,10 @@ export default function DashboardPage() {
 
   // Sidebar state — persisted in localStorage (read after mount to avoid hydration mismatch)
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileCoinOpen, setMobileCoinOpen] = useState(false);
+  const [mobileSection, setMobileSection] = useState<
+    "chart" | "trade" | "indicators" | "flow" | "ai"
+  >("chart");
   const [mounted, setMounted] = useState(false);
   const [chartTab, setChartTab] = useState<"price" | "depth" | "orderbook" | "radar">("price");
   const [asideTab, setAsideTab] = useState<"trade" | "flow" | "ai">("trade");
@@ -101,6 +110,21 @@ export default function DashboardPage() {
   const [directWsConnected, setDirectWsConnected] = useState(false);
   const [chartFirst, setChartFirst] = useState(true);
   const [chartExpanded, setChartExpanded] = useState(false);
+
+  // Close mobile coin drawer on Escape & lock background scroll while open
+  useEffect(() => {
+    if (!mobileCoinOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileCoinOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileCoinOpen]);
 
   const wsManagerRef = useRef<WSManager | null>(null);
 
@@ -351,22 +375,32 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#020205] text-white selection:bg-emerald-500/30">
       {/* ── Top Bar (Glassmorphism) ── */}
-      <header className="flex flex-wrap items-center justify-between px-3 md:px-6 py-3 border-b border-white/5 bg-slate-900/40 backdrop-blur-xl sticky top-0 z-50 gap-3">
-        <div className="flex items-center gap-2 md:gap-3">
-          {/* Sidebar toggle */}
+      <header className="flex items-center justify-between px-3 md:px-6 py-2.5 md:py-3 border-b border-white/5 bg-slate-900/60 backdrop-blur-xl sticky top-0 z-50 gap-2">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0">
+          {/* Desktop Sidebar toggle */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-colors"
+            className="hidden lg:inline-flex p-1.5 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-colors"
             title={sidebarOpen ? "Paneli gizle" : "Paneli göster"}
           >
             {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeft size={16} />}
           </button>
 
-          <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-white/10">
-            <Activity size={16} className="text-white drop-shadow-md md:w-[18px] md:h-[18px]" />
+          {/* Mobile Coin Drawer trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileCoinOpen(true)}
+            className="lg:hidden inline-flex items-center justify-center p-2 rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-emerald-400 transition-colors shrink-0"
+            aria-label="Coin listesini ve aramayı aç"
+          >
+            <Search size={15} />
+          </button>
+
+          <div className="w-7 h-7 md:w-9 md:h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 border border-white/10 shrink-0">
+            <Activity size={15} className="text-white drop-shadow-md md:w-[18px] md:h-[18px]" />
           </div>
-          <div>
-            <h1 className="text-base md:text-lg font-bold tracking-tight leading-tight">
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base md:text-lg font-bold tracking-tight leading-tight truncate">
               <span className="bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400">Crypto</span>
               <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">Signal</span>
             </h1>
@@ -376,11 +410,23 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 md:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
           {/* Canlı BTC / ETH Piyasa Nabzı & Hızlı Geçiş */}
           <HeaderMarketPulse activeSymbol={activeSymbol} onSelectSymbol={setSymbol} />
 
-          <div className="hidden sm:flex items-center gap-2 px-3 md:px-4 py-1 md:py-1.5 rounded-full bg-white/5 border border-white/10 shadow-inner">
+          {/* Mobile Quick Coin Picker Pill */}
+          <button
+            type="button"
+            onClick={() => setMobileCoinOpen(true)}
+            className="lg:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.06] active:bg-white/10 border border-white/10 text-xs font-bold text-white"
+          >
+            <span className="font-mono">{activeSymbol.replace("USDT", "")}</span>
+            <span className="text-[10px] text-gray-400 font-normal">/USDT</span>
+            <ChevronDown size={12} className="text-emerald-400" />
+          </button>
+
+          {/* Desktop Active Coin Pill */}
+          <div className="hidden lg:flex items-center gap-2 px-3 md:px-4 py-1 md:py-1.5 rounded-full bg-white/5 border border-white/10 shadow-inner">
             <span className="text-[9px] md:text-[10px] text-gray-400 font-medium uppercase">Aktif</span>
             <span className="text-xs md:text-sm font-black text-white drop-shadow-sm">
               {activeSymbol.replace("USDT", "")}
@@ -407,9 +453,9 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          <Link href="/radar" className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 hover:from-emerald-500/30 hover:to-teal-500/30 border border-emerald-400/40 transition-all font-bold text-xs shadow-[0_0_18px_rgba(16,185,129,0.25)]">
+          <Link href="/radar" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 hover:from-emerald-500/30 hover:to-teal-500/30 border border-emerald-400/40 transition-all font-bold text-xs shadow-[0_0_18px_rgba(16,185,129,0.25)]">
             <Radar size={14} className="animate-pulse" />
-            <span className="hidden sm:inline">Pump Radar</span>
+            <span>Pump Radar</span>
           </Link>
 
           <Link href="/screener" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-500/10 text-violet-300 hover:bg-violet-500/20 border border-violet-500/20 hover:border-violet-500/40 transition-all font-semibold text-xs shadow-[0_0_15px_rgba(139,92,246,0.1)]">
@@ -417,18 +463,18 @@ export default function DashboardPage() {
             Token Tarayıcı
           </Link>
 
-          <Link href="/mexc" className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 hover:border-emerald-500/40 transition-all font-semibold text-xs shadow-[0_0_15px_rgba(16,185,129,0.1)]">
+          <Link href="/mexc" className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20 hover:border-emerald-500/40 transition-all font-semibold text-xs shadow-[0_0_15px_rgba(16,185,129,0.1)]">
             <Coins size={14} />
             MEXC Terminal
           </Link>
 
           {/* Whale Alert Threshold Dropdown */}
-          <div className="hidden sm:flex items-center gap-2 px-2 md:px-3 py-1 md:py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-white/20 transition-colors shadow-inner">
-            <span className="text-[9px] md:text-[10px] text-gray-400 font-medium">Balina:</span>
+          <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:border-white/20 transition-colors shadow-inner">
+            <span className="text-[10px] text-gray-400 font-medium">Balina:</span>
             <select
               value={whaleThreshold}
               onChange={(e) => setWhaleThreshold(Number(e.target.value))}
-              className="bg-transparent text-[10px] md:text-xs text-white outline-none cursor-pointer font-bold drop-shadow-sm"
+              className="bg-transparent text-xs text-white outline-none cursor-pointer font-bold drop-shadow-sm"
             >
               <option value="1000" className="bg-slate-900 text-white">&gt; $1K</option>
               <option value="10000" className="bg-slate-900 text-white">&gt; $10K</option>
@@ -443,14 +489,14 @@ export default function DashboardPage() {
           <LiveClock />
 
           {/* Connection status */}
-          <div className="flex items-center gap-1.5 md:gap-2 px-2 md:px-3 py-1 md:py-1.5 rounded-lg bg-white/[0.03] border border-white/5">
+          <div className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg bg-white/[0.03] border border-white/5">
             {wsConnected || directWsConnected ? (
               <>
                 <div className="relative">
                   <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-emerald-500" />
                   <div className="absolute inset-0 w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-emerald-500 animate-pulse-dot" />
                 </div>
-                <span className="text-[9px] md:text-[10px] text-emerald-400 font-medium">
+                <span className="text-[9px] md:text-[10px] text-emerald-400 font-semibold">
                   CANLI
                 </span>
                 <Wifi size={10} className="text-emerald-500 hidden sm:block" />
@@ -458,7 +504,7 @@ export default function DashboardPage() {
             ) : (
               <>
                 <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-red-500" />
-                <span className="text-[9px] md:text-[10px] text-red-400 font-medium whitespace-nowrap">
+                <span className="text-[9px] md:text-[10px] text-red-400 font-semibold whitespace-nowrap">
                   BAĞ YOK
                 </span>
                 <WifiOff size={10} className="text-red-500 hidden sm:block" />
@@ -468,16 +514,52 @@ export default function DashboardPage() {
         </div>
       </header>
 
+      {/* ── Mobile Coin Picker Bottom Sheet / Slide Drawer ── */}
+      {mobileCoinOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-[60] flex flex-col justify-end sm:justify-start sm:flex-row"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Parite Seçici"
+        >
+          <div
+            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+            onClick={() => setMobileCoinOpen(false)}
+          />
+          <div className="relative z-10 w-full sm:w-[360px] h-[82vh] sm:h-full bg-[#0d0e12] border-t sm:border-t-0 sm:border-r border-white/15 rounded-t-2xl sm:rounded-none flex flex-col overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Coins size={15} className="text-emerald-400" />
+                <span className="text-xs font-bold uppercase tracking-wider text-white">
+                  Parite Seç &amp; Ara
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileCoinOpen(false)}
+                className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                aria-label="Kapat"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0">
+              <CoinBrowser onSelectCoin={() => setMobileCoinOpen(false)} />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Main Content (Layout) ── */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto overflow-x-hidden p-3 md:p-4 gap-4 items-start">
-        {/* Left: Coin Browser Sidebar (Sticky Docked on Desktop) */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto overflow-x-hidden p-2.5 sm:p-3 md:p-4 gap-3 md:gap-4 items-start">
+        {/* Left: Coin Browser Sidebar (Sticky Docked on Desktop Only) */}
         <div
           className={`
             bg-[var(--card)] border border-[var(--line)] rounded-[18px] flex-shrink-0
             transition-all duration-300 overflow-hidden
             ${
               sidebarOpen && !chartExpanded
-                ? "w-full h-[320px] lg:w-[280px] lg:h-[calc(100vh-84px)] lg:sticky lg:top-[68px]"
+                ? "hidden lg:block lg:w-[280px] lg:h-[calc(100vh-84px)] lg:sticky lg:top-[68px]"
                 : "hidden"
             }
           `}
@@ -489,10 +571,10 @@ export default function DashboardPage() {
         <div
           className={`flex-1 w-full grid grid-cols-1 ${
             chartExpanded ? "" : "xl:grid-cols-[minmax(0,1fr)_330px]"
-          } gap-4 min-w-0 items-start`}
+          } gap-3 md:gap-4 min-w-0 items-start`}
         >
           {/* Main Panel (.main equivalent) */}
-          <main className="flex flex-col gap-4 min-w-0">
+          <main className="flex flex-col gap-3 md:gap-4 min-w-0">
             {/* Canlı Sağlam Para Girişi & Balina Nakit Akışı Alarm Radarı */}
             <SmartMoneyInflowRadar />
 
@@ -501,67 +583,166 @@ export default function DashboardPage() {
               symbol={activeSymbol}
               isFavorite={favoriteSymbols.includes(activeSymbol)}
               onToggleFavorite={() => toggleFavoriteSymbol(activeSymbol)}
+              onOpenCoinPicker={() => setMobileCoinOpen(true)}
             />
 
+            {/* ── Mobile Workspace Switcher (< lg) ── */}
+            <div className="lg:hidden grid grid-cols-5 gap-1 p-1 rounded-xl bg-[#0b0e14] border border-[var(--line)] shadow-inner">
+              <button
+                type="button"
+                onClick={() => setMobileSection("chart")}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all ${
+                  mobileSection === "chart"
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 shadow-sm"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                <LineChart size={13} />
+                <span>Grafik</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSection("trade");
+                  setAsideTab("trade");
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all ${
+                  mobileSection === "trade"
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 shadow-sm"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                <Target size={13} />
+                <span>Sinyal</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileSection("indicators")}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all ${
+                  mobileSection === "indicators"
+                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/35 shadow-sm"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                <BarChart3 size={13} />
+                <span>Analiz</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSection("flow");
+                  setAsideTab("flow");
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all ${
+                  mobileSection === "flow"
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/35 shadow-sm"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                <Activity size={13} />
+                <span>Akış</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSection("ai");
+                  setAsideTab("ai");
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-bold transition-all ${
+                  mobileSection === "ai"
+                    ? "bg-purple-500/20 text-purple-300 border border-purple-500/35 shadow-sm"
+                    : "text-gray-400 hover:text-white"
+                }`}
+              >
+                <Sparkles size={13} />
+                <span>AI</span>
+              </button>
+            </div>
+
             {!chartFirst && !chartExpanded && (
-              <>
+              <div
+                className={`${
+                  mobileSection === "indicators" ? "flex" : "hidden lg:flex"
+                } flex-col gap-4`}
+              >
                 <GlobalMarketPanel />
                 <IndicatorGrid />
-              </>
+              </div>
             )}
 
             {/* Chart Box */}
-            <div className="bg-gradient-to-br from-[var(--card-2)] to-[var(--card)] border border-[var(--line)] rounded-[18px] flex flex-col min-w-0 shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
-              <div className="flex flex-wrap items-center justify-between px-4 py-3 border-b border-[var(--line)] gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] font-bold text-[var(--ink)] tracking-[0.04em]">
-                    {activeSymbol.replace("USDT", "")}
-                  </span>
-                  <span className="text-[10px] text-[var(--ink-faint)] bg-white/5 border border-[var(--line)] px-2 py-0.5 rounded-[7px]">/USDT</span>
-                  
-                  <div className="flex bg-black/20 rounded-lg p-0.5 ml-1 border border-[var(--line)] overflow-x-auto">
+            <div
+              className={`${
+                mobileSection === "chart" ? "flex" : "hidden lg:flex"
+              } bg-gradient-to-br from-[var(--card-2)] to-[var(--card)] border border-[var(--line)] rounded-[18px] flex-col min-w-0 shadow-[0_12px_40px_rgba(0,0,0,0.45)]`}
+            >
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-[var(--line)] gap-2">
+                <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
+                  <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+                    <span className="text-[13px] font-bold text-[var(--ink)] tracking-[0.04em]">
+                      {activeSymbol.replace("USDT", "")}
+                    </span>
+                    <span className="text-[10px] text-[var(--ink-faint)] bg-white/5 border border-[var(--line)] px-2 py-0.5 rounded-[7px]">
+                      /USDT
+                    </span>
+                  </div>
+
+                  {/* Chart View Tabs (Horizontally scrollable on mobile) */}
+                  <div className="flex bg-black/30 rounded-lg p-0.5 border border-[var(--line)] overflow-x-auto no-scrollbar max-w-full">
                     <button
                       onClick={() => setChartTab("price")}
-                      className={`px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        chartTab === "price" ? "bg-blue-500/20 text-blue-400 border border-blue-500/30 shadow-sm" : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
+                      className={`px-2.5 sm:px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
+                        chartTab === "price"
+                          ? "bg-blue-500/20 text-blue-400 border border-blue-500/30 shadow-sm"
+                          : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
                       }`}
                     >
                       Fiyat
                     </button>
                     <button
                       onClick={() => setChartTab("depth")}
-                      className={`px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        chartTab === "depth" ? "bg-[var(--gain)]/20 text-[var(--gain)] border border-[var(--gain)]/30 shadow-sm" : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
+                      className={`px-2.5 sm:px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
+                        chartTab === "depth"
+                          ? "bg-[var(--gain)]/20 text-[var(--gain)] border border-[var(--gain)]/30 shadow-sm"
+                          : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
                       }`}
                     >
-                      Derinlik Grafiği
+                      <span className="sm:hidden">Derinlik</span>
+                      <span className="hidden sm:inline">Derinlik Grafiği</span>
                     </button>
                     <button
                       onClick={() => setChartTab("orderbook")}
-                      className={`px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        chartTab === "orderbook" ? "bg-violet-500/20 text-violet-400 border border-violet-500/30 shadow-sm" : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
+                      className={`px-2.5 sm:px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
+                        chartTab === "orderbook"
+                          ? "bg-violet-500/20 text-violet-400 border border-violet-500/30 shadow-sm"
+                          : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
                       }`}
                     >
                       Emir Defteri
                     </button>
                     <button
                       onClick={() => setChartTab("radar")}
-                      className={`px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                        chartTab === "radar" ? "bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-sm" : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
+                      className={`px-2.5 sm:px-3 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer shrink-0 ${
+                        chartTab === "radar"
+                          ? "bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-sm"
+                          : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
                       }`}
                     >
-                      Çapraz Borsa Radarı
+                      <span className="sm:hidden">Arbitraj</span>
+                      <span className="hidden sm:inline">Çapraz Borsa Radarı</span>
                     </button>
                   </div>
+                </div>
 
+                <div className="flex items-center justify-between sm:justify-end gap-2">
                   {/* Interval Selector */}
                   {chartTab === "price" && (
-                    <div className="flex bg-black/20 rounded-lg p-0.5 ml-1 border border-[var(--line)] overflow-x-auto">
+                    <div className="flex bg-black/30 rounded-lg p-0.5 border border-[var(--line)] overflow-x-auto no-scrollbar">
                       {["1m", "5m", "15m", "1h", "4h"].map((int) => (
                         <button
                           key={int}
                           onClick={() => setInterval(int)}
-                          className={`px-2.5 py-1 rounded-md text-[10px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-mono font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                             activeInterval === int
                               ? "bg-white/10 text-[var(--ink)] border border-[var(--line)] shadow-sm"
                               : "text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-white/5"
@@ -572,54 +753,60 @@ export default function DashboardPage() {
                       ))}
                     </div>
                   )}
-                </div>
 
-                <div className="flex items-center gap-2">
-                  {/* Düzen Seçici: Grafik Üstte / Kartlar Üstte */}
-                  <button
-                    type="button"
-                    onClick={() => setChartFirst((v) => !v)}
-                    title={
-                      chartFirst
-                        ? "İndikatör kartlarını grafiğin üstüne taşı"
-                        : "Grafiği en üste taşı (Pro Terminal düzeni)"
-                    }
-                    className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[10px] font-semibold text-gray-300 hover:text-white transition-colors cursor-pointer"
-                  >
-                    <ArrowUpDown size={11} className="text-emerald-400" />
-                    <span>{chartFirst ? "Grafik Üstte" : "Kartlar Üstte"}</span>
-                  </button>
+                  <div className="flex items-center gap-1.5 ml-auto sm:ml-0">
+                    {/* Düzen Seçici: Grafik Üstte / Kartlar Üstte */}
+                    <button
+                      type="button"
+                      onClick={() => setChartFirst((v) => !v)}
+                      title={
+                        chartFirst
+                          ? "İndikatör kartlarını grafiğin üstüne taşı"
+                          : "Grafiği en üste taşı (Pro Terminal düzeni)"
+                      }
+                      className="hidden lg:flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[10px] font-semibold text-gray-300 hover:text-white transition-colors cursor-pointer"
+                    >
+                      <ArrowUpDown size={11} className="text-emerald-400" />
+                      <span>{chartFirst ? "Grafik Üstte" : "Kartlar Üstte"}</span>
+                    </button>
 
-                  {/* Tam Genişlik / Büyüt Butonu */}
-                  <button
-                    type="button"
-                    onClick={() => setChartExpanded((v) => !v)}
-                    title={chartExpanded ? "Normal görünüme dön" : "Grafiği tam genişlik büyüt"}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-colors cursor-pointer ${
-                      chartExpanded
-                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                        : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 hover:text-white border-white/10"
-                    }`}
-                  >
-                    {chartExpanded ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
-                    <span className="hidden sm:inline">{chartExpanded ? "Küçült" : "Büyüt"}</span>
-                  </button>
+                    {/* Tam Genişlik / Büyüt Butonu */}
+                    <button
+                      type="button"
+                      onClick={() => setChartExpanded((v) => !v)}
+                      title={chartExpanded ? "Normal görünüme dön" : "Grafiği tam genişlik büyüt"}
+                      className={`hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition-colors cursor-pointer ${
+                        chartExpanded
+                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                          : "bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 hover:text-white border-white/10"
+                      }`}
+                    >
+                      {chartExpanded ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+                      <span>{chartExpanded ? "Küçült" : "Büyüt"}</span>
+                    </button>
 
-                  <div className="hidden md:flex items-center gap-1.5 pl-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--gain)]" />
-                    <span className="text-[9px] md:text-[10px] text-[var(--ink-dim)] font-mono">
-                      {chartTab === "orderbook"
-                        ? "Binance L2 Depth"
-                        : chartTab === "radar"
-                        ? "Binance vs MEXC Arbitraj"
-                        : chartTab === "depth"
-                        ? "Kümülatif Derinlik"
-                        : "TradingView Charts"}
-                    </span>
+                    <div className="hidden xl:flex items-center gap-1.5 pl-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--gain)]" />
+                      <span className="text-[10px] text-[var(--ink-dim)] font-mono">
+                        {chartTab === "orderbook"
+                          ? "Binance L2 Depth"
+                          : chartTab === "radar"
+                          ? "Binance vs MEXC Arbitraj"
+                          : chartTab === "depth"
+                          ? "Kümülatif Derinlik"
+                          : "TradingView Charts"}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
-              <div className={`w-full transition-all duration-300 ${chartExpanded ? "h-[580px] lg:h-[680px]" : "h-[420px] lg:h-[510px]"}`}>
+              <div
+                className={`w-full transition-all duration-300 ${
+                  chartExpanded
+                    ? "h-[460px] sm:h-[580px] lg:h-[680px]"
+                    : "h-[380px] sm:h-[430px] lg:h-[510px]"
+                }`}
+              >
                 {chartTab === "price" ? (
                   <ChartErrorBoundary>
                     <CandlestickChart />
@@ -631,7 +818,7 @@ export default function DashboardPage() {
                 ) : chartTab === "orderbook" ? (
                   <OrderBook symbol={activeSymbol} exchange="binance" />
                 ) : (
-                  <div className="h-full overflow-y-auto p-3 custom-scrollbar">
+                  <div className="h-full overflow-y-auto p-2.5 sm:p-3 custom-scrollbar">
                     <CrossExchangeRadar />
                   </div>
                 )}
@@ -639,135 +826,133 @@ export default function DashboardPage() {
             </div>
 
             {chartFirst && (
-              <>
+              <div
+                className={`${
+                  mobileSection === "indicators" ? "flex" : "hidden lg:flex"
+                } flex-col gap-4`}
+              >
                 {/* Indicator Grid (.ind equivalent) */}
                 <IndicatorGrid />
 
                 {/* Global Market Panel (.row3 equivalent) */}
                 <GlobalMarketPanel />
-              </>
+              </div>
             )}
           </main>
 
           {/* Aside Panel (.aside equivalent) */}
           {!chartExpanded && (
-          <aside className="flex flex-col gap-3 min-w-0 lg:sticky lg:top-[68px]">
-            {/* Aside Navigation Bar */}
-            <div className="flex bg-[#0b0e14] border border-[var(--line)] rounded-xl p-1 gap-1 shadow-inner">
-              <button
-                onClick={() => setAsideTab("trade")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-bold transition-all ${
-                  asideTab === "trade"
-                    ? "bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
-                    : "text-gray-400 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <Target size={13} className={asideTab === "trade" ? "text-emerald-400" : ""} />
-                <span className="whitespace-nowrap text-[11px]">İşlem & Sinyal</span>
-              </button>
+            <aside
+              className={`${
+                mobileSection === "trade" ||
+                mobileSection === "flow" ||
+                mobileSection === "ai"
+                  ? "flex"
+                  : "hidden lg:flex"
+              } flex-col gap-3 min-w-0 lg:sticky lg:top-[68px]`}
+            >
+              {/* Aside Navigation Bar (Desktop lg+) */}
+              <div className="hidden lg:flex bg-[#0b0e14] border border-[var(--line)] rounded-xl p-1 gap-1 shadow-inner">
+                <button
+                  onClick={() => setAsideTab("trade")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-bold transition-all ${
+                    asideTab === "trade"
+                      ? "bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm"
+                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  <Target size={13} className={asideTab === "trade" ? "text-emerald-400" : ""} />
+                  <span className="whitespace-nowrap text-[11px]">İşlem &amp; Sinyal</span>
+                </button>
 
-              <button
-                onClick={() => setAsideTab("flow")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-bold transition-all ${
-                  asideTab === "flow"
-                    ? "bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm"
-                    : "text-gray-400 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <Activity size={13} className={asideTab === "flow" ? "text-cyan-400" : ""} />
-                <span className="whitespace-nowrap text-[11px]">Piyasa Akışı</span>
-              </button>
+                <button
+                  onClick={() => setAsideTab("flow")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-bold transition-all ${
+                    asideTab === "flow"
+                      ? "bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/30 shadow-sm"
+                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  <Activity size={13} className={asideTab === "flow" ? "text-cyan-400" : ""} />
+                  <span className="whitespace-nowrap text-[11px]">Piyasa Akışı</span>
+                </button>
 
-              <button
-                onClick={() => setAsideTab("ai")}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-bold transition-all ${
-                  asideTab === "ai"
-                    ? "bg-gradient-to-r from-purple-500/20 to-indigo-500/20 text-purple-300 border border-purple-500/30 shadow-sm"
-                    : "text-gray-400 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                <Sparkles size={13} className={asideTab === "ai" ? "text-purple-400" : ""} />
-                <span className="whitespace-nowrap text-[11px]">AI Asistan</span>
-              </button>
-            </div>
-
-            {/* Tab 1: İşlem & Sinyal */}
-            {asideTab === "trade" && (
-              <div className="flex flex-col gap-4 animate-fadeIn">
-                <SignalCard />
-                <TradeRiskCalculator />
+                <button
+                  onClick={() => setAsideTab("ai")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-lg text-xs font-bold transition-all ${
+                    asideTab === "ai"
+                      ? "bg-gradient-to-r from-purple-500/20 to-indigo-500/20 text-purple-300 border border-purple-500/30 shadow-sm"
+                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  <Sparkles size={13} className={asideTab === "ai" ? "text-purple-400" : ""} />
+                  <span className="whitespace-nowrap text-[11px]">AI Asistan</span>
+                </button>
               </div>
-            )}
 
-            {/* Tab 2: Piyasa Akışı (Live Trades / Whale Tracker / Liquidation Tracker) */}
-            {asideTab === "flow" && (
-              <div className="flex flex-col gap-3 animate-fadeIn">
-                <div className="flex bg-black/40 rounded-lg p-0.5 border border-[var(--line)]">
-                  <button
-                    onClick={() => setFlowSubTab("trades")}
-                    className={`flex-1 py-1 px-2 rounded-md text-[10px] font-semibold transition-all ${
-                      flowSubTab === "trades"
-                        ? "bg-white/10 text-white border border-white/10 shadow-sm"
-                        : "text-[var(--ink-dim)] hover:text-white"
-                    }`}
-                  >
-                    ⚡ Canlı Emirler
-                  </button>
-                  <button
-                    onClick={() => setFlowSubTab("whales")}
-                    className={`flex-1 py-1 px-2 rounded-md text-[10px] font-semibold transition-all ${
-                      flowSubTab === "whales"
-                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm"
-                        : "text-[var(--ink-dim)] hover:text-white"
-                    }`}
-                  >
-                    🐋 Balina Avcısı
-                  </button>
-                  <button
-                    onClick={() => setFlowSubTab("liquidations")}
-                    className={`flex-1 py-1 px-2 rounded-md text-[10px] font-semibold transition-all ${
-                      flowSubTab === "liquidations"
-                        ? "bg-rose-500/20 text-rose-300 border border-rose-500/30 shadow-sm"
-                        : "text-[var(--ink-dim)] hover:text-white"
-                    }`}
-                  >
-                    💀 Likidasyon
-                  </button>
+              {/* Tab 1: İşlem & Sinyal */}
+              {asideTab === "trade" && (
+                <div className="flex flex-col gap-4 animate-fadeIn">
+                  <SignalCard />
+                  <TradeRiskCalculator />
                 </div>
+              )}
 
-                {flowSubTab === "trades" && <LiveTrades />}
-                {flowSubTab === "whales" && <WhaleTracker />}
-                {flowSubTab === "liquidations" && <LiquidationTracker />}
-              </div>
-            )}
+              {/* Tab 2: Piyasa Akışı (Live Trades / Whale Tracker / Liquidation Tracker) */}
+              {asideTab === "flow" && (
+                <div className="flex flex-col gap-3 animate-fadeIn">
+                  <div className="flex bg-black/40 rounded-lg p-0.5 border border-[var(--line)]">
+                    <button
+                      onClick={() => setFlowSubTab("trades")}
+                      className={`flex-1 py-1.5 px-2 rounded-md text-[10px] font-semibold transition-all ${
+                        flowSubTab === "trades"
+                          ? "bg-white/10 text-white border border-white/10 shadow-sm"
+                          : "text-[var(--ink-dim)] hover:text-white"
+                      }`}
+                    >
+                      ⚡ Canlı Emirler
+                    </button>
+                    <button
+                      onClick={() => setFlowSubTab("whales")}
+                      className={`flex-1 py-1.5 px-2 rounded-md text-[10px] font-semibold transition-all ${
+                        flowSubTab === "whales"
+                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-sm"
+                          : "text-[var(--ink-dim)] hover:text-white"
+                      }`}
+                    >
+                      🐋 Balina Avcısı
+                    </button>
+                    <button
+                      onClick={() => setFlowSubTab("liquidations")}
+                      className={`flex-1 py-1.5 px-2 rounded-md text-[10px] font-semibold transition-all ${
+                        flowSubTab === "liquidations"
+                          ? "bg-rose-500/20 text-rose-300 border border-rose-500/30 shadow-sm"
+                          : "text-[var(--ink-dim)] hover:text-white"
+                      }`}
+                    >
+                      💀 Likidasyon
+                    </button>
+                  </div>
 
-            {/* Tab 3: AI Asistan */}
-            {asideTab === "ai" && (
-              <div className="flex flex-col gap-4 animate-fadeIn">
-                <AiCopilot />
-              </div>
-            )}
-          </aside>
+                  {flowSubTab === "trades" && <LiveTrades />}
+                  {flowSubTab === "whales" && <WhaleTracker />}
+                  {flowSubTab === "liquidations" && <LiquidationTracker />}
+                </div>
+              )}
+
+              {/* Tab 3: AI Asistan */}
+              {asideTab === "ai" && (
+                <div className="flex flex-col gap-4 animate-fadeIn">
+                  <AiCopilot />
+                </div>
+              )}
+            </aside>
           )}
-
         </div>
       </div>
 
       {/* ── Mobile Bottom Navigation ── */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur-xl border-t border-white/10 flex items-center justify-around py-2 px-1 safe-area-bottom">
-        <div className="flex flex-col items-center gap-0.5 text-emerald-400">
-          <Home size={18} />
-          <span className="text-[9px] font-semibold">Ana Sayfa</span>
-        </div>
-          <Link href="/radar" className="flex flex-col items-center gap-0.5 text-emerald-300 hover:text-white transition-colors">
-          <Radar size={18} />
-          <span className="text-[9px] font-semibold">Pump Radar</span>
-        </Link>
-          <Link href="/screener" className="flex flex-col items-center gap-0.5 text-gray-500 hover:text-white transition-colors">
-          <LayoutGrid size={18} />
-          <span className="text-[9px] font-semibold">Küp Ekran</span>
-        </Link>
-      </nav>
+      <MobileBottomNav />
     </div>
   );
 }
@@ -788,10 +973,12 @@ function ActiveCoinHeroStrip({
   symbol,
   isFavorite,
   onToggleFavorite,
+  onOpenCoinPicker,
 }: {
   symbol: string;
   isFavorite: boolean;
   onToggleFavorite: () => void;
+  onOpenCoinPicker?: () => void;
 }) {
   const signalData = useDashboardStore((s) => s.signalData);
   const candles = useDashboardStore((s) => s.candles);
@@ -875,9 +1062,9 @@ function ActiveCoinHeroStrip({
   const label = signalData?.label ?? "BEKLENİYOR";
 
   return (
-    <div className="bg-gradient-to-r from-[#0d0e12] via-[#12151f] to-[#0d0e12] border border-[var(--line)] rounded-[18px] px-4 py-3 flex flex-wrap items-center justify-between gap-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
-      {/* Sol: Coin Adı + Canlı Flash Fiyat + 24s Değişim */}
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="bg-gradient-to-r from-[#0d0e12] via-[#12151f] to-[#0d0e12] border border-[var(--line)] rounded-[18px] p-3 sm:px-4 sm:py-3 flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-2.5 md:gap-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
+      {/* Üst / Sol Satır: Coin Adı + Sinyal Puanı (Mobilde Sağda) + Canlı Fiyat */}
+      <div className="flex flex-wrap items-center justify-between md:justify-start gap-2.5 sm:gap-3 w-full md:w-auto">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -890,20 +1077,44 @@ function ActiveCoinHeroStrip({
               className={isFavorite ? "text-amber-400 fill-amber-400" : "text-gray-500 hover:text-gray-300"}
             />
           </button>
-          <div>
+          <button
+            type="button"
+            onClick={onOpenCoinPicker}
+            className="text-left lg:cursor-default group"
+          >
             <div className="flex items-center gap-1.5">
-              <span className="text-base font-black tracking-tight text-white">{base}</span>
+              <span className="text-base font-black tracking-tight text-white group-active:text-emerald-300">
+                {base}
+              </span>
               <span className="text-[10px] font-mono text-gray-400 px-1.5 py-0.5 rounded bg-white/5 border border-white/10">
                 /USDT
               </span>
+              <ChevronDown size={13} className="lg:hidden text-emerald-400" />
             </div>
-            <span className="text-[10px] text-gray-500 font-mono">Binance Spot Canlı Akış</span>
-          </div>
+            <span className="text-[10px] text-gray-500 font-mono block">
+              Binance Spot Canlı
+            </span>
+          </button>
+        </div>
+
+        {/* Mobil Sinyal Rozeti (md altında sağ üstte kompakt) */}
+        <div
+          className={`md:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-xl border font-mono text-[11px] font-bold ${
+            score >= 60
+              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+              : score < 40
+              ? "bg-rose-500/15 text-rose-400 border-rose-500/35"
+              : "bg-amber-500/15 text-amber-300 border-amber-500/35"
+          }`}
+        >
+          <span className="font-extrabold">{score}P</span>
+          <span className="text-white/30">•</span>
+          <span className="font-sans uppercase tracking-wider text-[10px]">{label}</span>
         </div>
 
         {/* Canlı Fiyat (Flash Efektli) */}
         <div
-          className={`px-3 py-1.5 rounded-xl border transition-colors ${
+          className={`w-full sm:w-auto px-3 py-1.5 rounded-xl border transition-colors flex items-center justify-between sm:block ${
             flashDir === "up"
               ? "flash-up border-emerald-500/50 text-emerald-300"
               : flashDir === "down"
@@ -911,20 +1122,20 @@ function ActiveCoinHeroStrip({
               : "border-white/5 bg-black/25 text-white"
           }`}
         >
-          <div className="text-[10px] text-gray-400 font-sans uppercase tracking-wider leading-none mb-0.5">
+          <div className="text-[10px] text-gray-400 font-sans uppercase tracking-wider leading-none sm:mb-0.5">
             Anlık Fiyat
           </div>
-          <div className="font-mono text-xl md:text-2xl font-bold tabular-nums leading-tight flex items-center gap-1.5">
+          <div className="font-mono text-lg sm:text-xl md:text-2xl font-bold tabular-nums leading-tight flex items-center gap-1.5">
             <span>${livePrice > 0 ? formatPrice(livePrice) : "—"}</span>
             {stats && (
               <span
-                className={`inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-md border ${
+                className={`inline-flex items-center gap-0.5 text-[11px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-md border ${
                   isUp
                     ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                     : "bg-rose-500/15 text-rose-400 border-rose-500/30"
                 }`}
               >
-                {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                {isUp ? <TrendingUp size={11} /> : <TrendingDown size={11} />}
                 {isUp ? "+" : ""}
                 {changePct.toFixed(2)}%
               </span>
@@ -933,13 +1144,13 @@ function ActiveCoinHeroStrip({
         </div>
       </div>
 
-      {/* Orta: 24s Dip / Tavan Menzil Barı & 24s Hacim */}
+      {/* Orta: 24s Dip / Tavan Menzil Barı & 24s Hacim (Mobil + Masaüstü) */}
       {stats && (
-        <div className="hidden md:flex items-center gap-5 text-xs font-mono">
-          <div className="flex flex-col gap-1 min-w-[180px]">
-            <div className="flex justify-between text-[10px] text-gray-400">
-              <span>24s Dip: <b className="text-gray-200">${formatPrice(stats.low24h)}</b></span>
-              <span>24s Tavan: <b className="text-gray-200">${formatPrice(stats.high24h)}</b></span>
+        <div className="flex items-center justify-between md:justify-start gap-3 md:gap-5 text-xs font-mono w-full md:w-auto pt-1 md:pt-0 border-t border-white/5 md:border-t-0">
+          <div className="flex-1 md:flex-initial flex flex-col gap-1 min-w-0 md:min-w-[180px]">
+            <div className="flex justify-between text-[10px] text-gray-400 gap-2">
+              <span className="truncate">Dip: <b className="text-gray-200">${formatPrice(stats.low24h)}</b></span>
+              <span className="truncate">Tavan: <b className="text-gray-200">${formatPrice(stats.high24h)}</b></span>
             </div>
             <div className="relative h-1.5 rounded-full bg-white/10 overflow-hidden">
               <div
@@ -949,15 +1160,15 @@ function ActiveCoinHeroStrip({
             </div>
           </div>
 
-          <div className="pl-4 border-l border-white/10">
-            <span className="text-[10px] text-gray-400 font-sans uppercase block">24s Hacim (USDT)</span>
-            <span className="text-sm font-bold text-white tabular-nums">${formatVolume(stats.quoteVol24h)}</span>
+          <div className="pl-3 md:pl-4 border-l border-white/10 shrink-0 text-right md:text-left">
+            <span className="text-[9px] md:text-[10px] text-gray-400 font-sans uppercase block">24s Hacim</span>
+            <span className="text-xs md:text-sm font-bold text-white tabular-nums">${formatVolume(stats.quoteVol24h)}</span>
           </div>
         </div>
       )}
 
-      {/* Sağ: Anlık Sinyal Puanı & Yön Özeti */}
-      <div className="flex items-center gap-2.5 ml-auto sm:ml-0">
+      {/* Sağ: Masaüstü Anlık Sinyal Puanı & Yön Özeti */}
+      <div className="hidden md:flex items-center gap-2.5">
         <div
           className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border font-mono text-xs font-bold ${
             score >= 60

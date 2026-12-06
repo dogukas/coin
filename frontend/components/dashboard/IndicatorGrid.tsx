@@ -164,12 +164,12 @@ export default function IndicatorGrid() {
   }
 
   // Common card classes mapping the Pro Terminal Dark style
-  const cardClass = "min-w-0 bg-gradient-to-br from-[var(--card-2)] to-[var(--card)] border border-[var(--line)] hover:border-white/15 transition-colors duration-200 rounded-[18px] p-4 flex flex-col gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.3)]";
+  const cardClass = "min-w-0 bg-gradient-to-br from-[var(--card-2)] to-[var(--card)] border border-[var(--line)] hover:border-white/15 transition-colors duration-200 rounded-[18px] p-3.5 sm:p-4 flex flex-col gap-2.5 sm:gap-3 shadow-[0_8px_24px_rgba(0,0,0,0.3)]";
   const chClass = "flex items-center gap-2 min-h-[22px]";
   const h2Class = "m-0 text-[11px] font-bold tracking-[0.12em] uppercase text-[var(--ink-dim)]";
-  const vrowClass = "flex items-end justify-between gap-2.5 flex-wrap";
-  const vClass = "font-mono text-[26px] font-semibold leading-[1.05] tabular-nums tracking-[-0.01em]";
-  const vWordClass = "font-sans font-bold tracking-normal text-[24px]";
+  const vrowClass = "flex items-end justify-between gap-2 flex-wrap";
+  const vClass = "font-mono text-[22px] sm:text-[26px] font-semibold leading-[1.05] tabular-nums tracking-[-0.01em]";
+  const vWordClass = "font-sans font-bold tracking-normal text-[20px] sm:text-[24px]";
   const sClass = "m-0 font-mono text-[11px] text-[var(--ink-dim)] leading-[1.5]";
 
   const getStClass = (type: string) => {
@@ -404,7 +404,7 @@ export default function IndicatorGrid() {
       </section>
 
       {/* 7. Alıcı / Satıcı Baskısı & CVD Akıllı Para Analizi */}
-      <section className={`${cardClass} md:col-span-2 lg:col-span-3`} aria-label="Alıcı satıcı baskısı">
+      <section className={`${cardClass} sm:col-span-2 lg:col-span-3`} aria-label="Alıcı satıcı baskısı">
         <div className="flex flex-wrap items-center justify-between gap-2 min-h-[22px]">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-[var(--ink-dim)]" />

@@ -29,7 +29,11 @@ const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
   { key: "losers", label: "Düşen", icon: <TrendingDown size={13} /> },
 ];
 
-export default function CoinBrowser() {
+export default function CoinBrowser({
+  onSelectCoin,
+}: {
+  onSelectCoin?: () => void;
+} = {}) {
   const [overview, setOverview] = useState<MarketOverview | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("popular");
   const [searchQuery, setSearchQuery] = useState("");
@@ -203,8 +207,9 @@ export default function CoinBrowser() {
   const handleSelectCoin = useCallback(
     (symbol: string) => {
       setSymbol(symbol);
+      onSelectCoin?.();
     },
-    [setSymbol]
+    [setSymbol, onSelectCoin]
   );
 
   return (
@@ -266,14 +271,14 @@ export default function CoinBrowser() {
 
         {/* Tabs (hidden during search) */}
         {!searchQuery.trim() && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex overflow-x-auto no-scrollbar lg:flex-wrap gap-1 pb-0.5">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={`
-                  flex items-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-semibold
-                  transition-all duration-200 cursor-pointer
+                  flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold shrink-0
+                  transition-all duration-200 cursor-pointer whitespace-nowrap
                   ${
                     activeTab === tab.key
                       ? "bg-white/[0.08] text-white border border-white/10"

@@ -1,7 +1,15 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./globals.css";
 import ClientProviders from "@/components/ClientProviders";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: "#08090b",
+};
 
 export const metadata: Metadata = {
   title: "Crypto Signal Dashboard | Pump Radar & Canlı Analiz",

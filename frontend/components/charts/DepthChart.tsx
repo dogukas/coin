@@ -198,7 +198,8 @@ export default function DepthChart() {
 
   // SVG Drawing Logic
   const { width, height } = dimensions;
-  const padding = { top: impact ? 86 : 20, right: 12, bottom: 30, left: 12 };
+  const isCompact = width > 0 && width < 640;
+  const padding = { top: impact ? (isCompact ? 62 : 86) : 20, right: 12, bottom: 28, left: 12 };
   const innerWidth = Math.max(0, width - padding.left - padding.right);
   const innerHeight = Math.max(0, height - padding.top - padding.bottom);
 
@@ -281,23 +282,23 @@ export default function DepthChart() {
 
       {/* Fiyat Etkisi Analizi Üst HUD Barı (Yapıyı bozmadan grafik içi overlay) */}
       {!loading && impact && (
-        <div className="absolute top-2 left-2.5 right-2.5 z-10 pointer-events-none flex flex-col gap-1.5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5 bg-[#08090c]/85 backdrop-blur-md border border-white/10 rounded-lg px-2.5 py-1.5 text-[10px] font-mono">
+        <div className="absolute top-2 left-2 right-2 sm:left-2.5 sm:right-2.5 z-10 pointer-events-none flex flex-col gap-1">
+          <div className="flex flex-wrap md:grid md:grid-cols-3 items-center justify-between gap-1.5 bg-[#08090c]/85 backdrop-blur-md border border-white/10 rounded-lg px-2 sm:px-2.5 py-1 sm:py-1.5 text-[9px] sm:text-[10px] font-mono">
             {/* Sol: Alış Derinliği & Satışın Aşağı Fiyat Etkisi */}
-            <div className="flex items-center justify-between md:justify-start gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <div className="flex items-center gap-1 text-emerald-400 font-bold">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <ShieldCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span>Alış: ${formatVolume(impact.totalBidUsd)} (%{impact.bidSharePct.toFixed(0)})</span>
               </div>
-              <span className="text-gray-500">|</span>
-              <span className="text-gray-300 truncate">
+              <span className="hidden md:inline text-gray-500">|</span>
+              <span className="hidden md:inline text-gray-300 truncate">
                 ${formatVolume(impact.sampleOrderUsd)} Satış Etkisi:{" "}
                 <strong className="text-rose-400">-%{impact.sellImpactPct.toFixed(2)}</strong>
               </span>
             </div>
 
             {/* Orta: Net Fiyat Etkisi Yönü */}
-            <div className="flex items-center justify-center gap-1.5">
+            <div className="hidden sm:flex items-center justify-center gap-1.5">
               <span
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-sans font-bold text-[10px] border ${
                   impact.direction === "BULLISH"
@@ -319,14 +320,14 @@ export default function DepthChart() {
             </div>
 
             {/* Sağ: Satış Derinliği & Alımın Yukarı Fiyat Etkisi */}
-            <div className="flex items-center justify-between md:justify-end gap-2">
-              <span className="text-gray-300 truncate">
+            <div className="flex items-center md:justify-end gap-1.5 sm:gap-2">
+              <span className="hidden md:inline text-gray-300 truncate">
                 ${formatVolume(impact.sampleOrderUsd)} Alım Etkisi:{" "}
                 <strong className="text-emerald-400">+%{impact.buyImpactPct.toFixed(2)}</strong>
               </span>
-              <span className="text-gray-500">|</span>
+              <span className="hidden md:inline text-gray-500">|</span>
               <div className="flex items-center gap-1 text-rose-400 font-bold">
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <ShieldAlert className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                 <span>Satış: ${formatVolume(impact.totalAskUsd)} (%{(100 - impact.bidSharePct).toFixed(0)})</span>
               </div>
             </div>
@@ -408,16 +409,18 @@ export default function DepthChart() {
                 strokeDasharray="3 3"
               />
               <circle cx={bidWallCoord.x} cy={bidWallCoord.y} r={5} fill="#10b981" stroke="#052e16" strokeWidth="2" />
-              <text
-                x={Math.max(padding.left + 45, Math.min(width / 2 - 45, bidWallCoord.x))}
-                y={Math.max(padding.top + 14, bidWallCoord.y - 8)}
-                fill="#34d399"
-                fontSize="10"
-                fontWeight="700"
-                textAnchor="middle"
-              >
-                Destek ${formatPrice(impact.topBidWall.price)} (${formatVolume(impact.topBidWall.usd)})
-              </text>
+              {!isCompact && (
+                <text
+                  x={Math.max(padding.left + 45, Math.min(width / 2 - 45, bidWallCoord.x))}
+                  y={Math.max(padding.top + 14, bidWallCoord.y - 8)}
+                  fill="#34d399"
+                  fontSize="10"
+                  fontWeight="700"
+                  textAnchor="middle"
+                >
+                  Destek ${formatPrice(impact.topBidWall.price)} (${formatVolume(impact.topBidWall.usd)})
+                </text>
+              )}
             </g>
           )}
 
@@ -434,16 +437,18 @@ export default function DepthChart() {
                 strokeDasharray="3 3"
               />
               <circle cx={askWallCoord.x} cy={askWallCoord.y} r={5} fill="#ef4444" stroke="#450a0a" strokeWidth="2" />
-              <text
-                x={Math.min(width - padding.right - 45, Math.max(width / 2 + 45, askWallCoord.x))}
-                y={Math.max(padding.top + 14, askWallCoord.y - 8)}
-                fill="#f87171"
-                fontSize="10"
-                fontWeight="700"
-                textAnchor="middle"
-              >
-                Direnç ${formatPrice(impact.topAskWall.price)} (${formatVolume(impact.topAskWall.usd)})
-              </text>
+              {!isCompact && (
+                <text
+                  x={Math.min(width - padding.right - 45, Math.max(width / 2 + 45, askWallCoord.x))}
+                  y={Math.max(padding.top + 14, askWallCoord.y - 8)}
+                  fill="#f87171"
+                  fontSize="10"
+                  fontWeight="700"
+                  textAnchor="middle"
+                >
+                  Direnç ${formatPrice(impact.topAskWall.price)} (${formatVolume(impact.topAskWall.usd)})
+                </text>
+              )}
             </g>
           )}
           

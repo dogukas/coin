@@ -30,15 +30,13 @@ import {
   Smartphone,
   Download,
   Sun,
-  Home,
-  LayoutGrid,
-  Coins,
   Zap,
   CheckCircle2,
   Crosshair,
   X,
 } from "lucide-react";
 import { useDashboardStore } from "@/lib/store";
+import MobileBottomNav from "@/components/MobileBottomNav";
 import type { BtcShieldStatus, RadarCoin, RadarPayload, ScoreBreakdown } from "@/lib/pumpRadar";
 import {
   addAlerts,
@@ -145,12 +143,24 @@ const EVENT_TONE_STYLE: Record<EventTone, { border: string; badge: string; dot: 
 };
 
 // ── Alt bileşenler ────────────────────────────────────────────────────────────
-function StatCard({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
+function StatCard({
+  label,
+  value,
+  sub,
+  tone,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: string;
+  className?: string;
+}) {
   return (
-    <div className="rounded-xl border border-white/5 bg-[#0d0e12] px-3.5 py-3 flex flex-col gap-1">
+    <div className={`rounded-xl border border-white/5 bg-[#0d0e12] px-3 sm:px-3.5 py-2.5 sm:py-3 flex flex-col gap-1 ${className}`}>
       <span className="text-[10px] uppercase tracking-wider text-gray-500">{label}</span>
-      <span className={`font-mono text-xl font-bold ${tone ?? "text-white"}`}>{value}</span>
-      {sub && <span className="text-[10px] text-gray-500">{sub}</span>}
+      <span className={`font-mono text-lg sm:text-xl font-bold ${tone ?? "text-white"}`}>{value}</span>
+      {sub && <span className="text-[10px] text-gray-500 leading-tight">{sub}</span>}
     </div>
   );
 }
@@ -309,22 +319,22 @@ function ActiveTrackedPanel({
                 />
               </div>
 
-              <div className="grid grid-cols-4 gap-1 font-mono text-[10px] text-gray-400">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-1 font-mono text-[10px] text-gray-400">
                 <div>
                   <span className="block text-[8px] text-rose-400 uppercase font-sans">Stop</span>
-                  <b className="text-rose-300">${fmtPrice(r.stop)}</b>
+                  <b className="text-rose-300 tabular-nums">${fmtPrice(r.stop)}</b>
                 </div>
-                <div>
+                <div className="text-right sm:text-left">
                   <span className="block text-[8px] text-gray-400 uppercase font-sans">Giriş</span>
-                  <b className="text-gray-200">${fmtPrice(r.entry)}</b>
+                  <b className="text-gray-200 tabular-nums">${fmtPrice(r.entry)}</b>
                 </div>
                 <div>
                   <span className="block text-[8px] text-cyan-300 uppercase font-sans">Canlı</span>
-                  <b className="text-white">${fmtPrice(livePrice)}</b>
+                  <b className="text-white tabular-nums">${fmtPrice(livePrice)}</b>
                 </div>
                 <div className="text-right">
                   <span className="block text-[8px] text-emerald-400 uppercase font-sans">TP1 / TP2</span>
-                  <b className="text-emerald-300">
+                  <b className="text-emerald-300 tabular-nums">
                     ${fmtPrice(r.tp1)} / ${fmtPrice(r.tp2)}
                   </b>
                 </div>
@@ -364,66 +374,68 @@ function CoinCard({
           : "border-white/5 bg-[#0d0e12] hover:border-white/15"
       }`}
     >
-      <div className="flex items-start gap-3">
-        <div className={`flex-none w-14 h-14 rounded-xl border flex flex-col items-center justify-center ${tone.ring}`}>
-          <span className={`font-mono text-xl font-extrabold leading-none ${tone.text}`}>{coin.score}</span>
-          <span className="text-[8px] tracking-wider text-gray-400 mt-1">{tone.label}</span>
+      <div className="flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-3">
+        <div className="flex items-start gap-3 flex-1 min-w-0">
+          <div className={`flex-none w-12 h-12 sm:w-14 sm:h-14 rounded-xl border flex flex-col items-center justify-center ${tone.ring}`}>
+            <span className={`font-mono text-lg sm:text-xl font-extrabold leading-none ${tone.text}`}>{coin.score}</span>
+            <span className="text-[7px] sm:text-[8px] tracking-wider text-gray-400 mt-1">{tone.label}</span>
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <span className="text-[10px] font-mono text-gray-600">#{rank}</span>
+              <h3 className="text-sm sm:text-base font-bold text-white">{base}</h3>
+              <span className="text-[10px] text-gray-500 font-mono">/USDT</span>
+              <span
+                className={`text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border ${
+                  coin.exchange === "BINANCE"
+                    ? "border-amber-400/30 text-amber-300 bg-amber-400/5"
+                    : "border-sky-400/30 text-sky-300 bg-sky-400/5"
+                }`}
+              >
+                {coin.exchange}
+              </span>
+
+              {/* Özellik 2: Short Squeeze Rozeti */}
+              {coin.isShortSqueeze && (
+                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 shadow-[0_0_12px_rgba(139,92,246,0.3)]">
+                  🧨 SHORT SQUEEZE
+                  {coin.funding !== null ? ` (${(coin.funding * 100).toFixed(3)}%)` : ""}
+                </span>
+              )}
+
+              {/* Özellik 3: 15dk Sıcak Para Girişi Rozeti */}
+              {coin.isMicroBurst && (
+                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)]">
+                  <Zap size={10} /> 15DK SICAK PARA ({coin.burst15mSpike.toFixed(1)}x)
+                </span>
+              )}
+
+              {/* Özellik 4: Sahte Pump / Tuzak Avcısı Rozeti */}
+              {coin.isBullTrap && (
+                <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200">
+                  <ShieldAlert size={11} /> TUZAK UYARISI
+                </span>
+              )}
+            </div>
+            <div className="mt-1 flex items-baseline gap-x-2.5 gap-y-1 font-mono text-[11px] sm:text-xs text-gray-400 flex-wrap">
+              <span className="text-white font-semibold tabular-nums">${fmtPrice(coin.price)}</span>
+              <span className={coin.change15m >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                15dk {fmtPct(coin.change15m)}
+              </span>
+              <span className={coin.change1h >= 0 ? "text-emerald-400" : "text-rose-400"}>1s {fmtPct(coin.change1h)}</span>
+              <span className={coin.change4h >= 0 ? "text-emerald-400" : "text-rose-400"}>4s {fmtPct(coin.change4h)}</span>
+              <span className={coin.change24h >= 0 ? "text-emerald-400" : "text-rose-400"}>24s {fmtPct(coin.change24h)}</span>
+              <span className="text-gray-500">Hacim {fmtUsd(coin.volume24hUsd)}</span>
+            </div>
+          </div>
         </div>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-mono text-gray-600">#{rank}</span>
-            <h3 className="text-base font-bold text-white">{base}</h3>
-            <span className="text-[10px] text-gray-500 font-mono">/USDT</span>
-            <span
-              className={`text-[9px] font-bold font-mono px-1.5 py-0.5 rounded border ${
-                coin.exchange === "BINANCE"
-                  ? "border-amber-400/30 text-amber-300 bg-amber-400/5"
-                  : "border-sky-400/30 text-sky-300 bg-sky-400/5"
-              }`}
-            >
-              {coin.exchange}
-            </span>
-
-            {/* Özellik 2: Short Squeeze Rozeti */}
-            {coin.isShortSqueeze && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 shadow-[0_0_12px_rgba(139,92,246,0.3)]">
-                🧨 SHORT SQUEEZE ADAYI
-                {coin.funding !== null ? ` (${(coin.funding * 100).toFixed(3)}%)` : ""}
-              </span>
-            )}
-
-            {/* Özellik 3: 15dk Sıcak Para Girişi Rozeti */}
-            {coin.isMicroBurst && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.25)]">
-                <Zap size={10} /> 15DK SICAK PARA ({coin.burst15mSpike.toFixed(1)}x)
-              </span>
-            )}
-
-            {/* Özellik 4: Sahte Pump / Tuzak Avcısı Rozeti */}
-            {coin.isBullTrap && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200">
-                <ShieldAlert size={11} /> TUZAK / DAĞITIM UYARISI
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex items-baseline gap-3 font-mono text-xs text-gray-400 flex-wrap">
-            <span className="text-white font-semibold">${fmtPrice(coin.price)}</span>
-            <span className={coin.change15m >= 0 ? "text-emerald-400" : "text-rose-400"}>
-              15dk {fmtPct(coin.change15m)}
-            </span>
-            <span className={coin.change1h >= 0 ? "text-emerald-400" : "text-rose-400"}>1s {fmtPct(coin.change1h)}</span>
-            <span className={coin.change4h >= 0 ? "text-emerald-400" : "text-rose-400"}>4s {fmtPct(coin.change4h)}</span>
-            <span className={coin.change24h >= 0 ? "text-emerald-400" : "text-rose-400"}>24s {fmtPct(coin.change24h)}</span>
-            <span className="text-gray-500">Hacim {fmtUsd(coin.volume24hUsd)}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={() => onTrack(coin)}
             disabled={isTracked}
-            className={`flex-none flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
+            className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-lg text-[11px] font-bold transition-all ${
               isTracked
                 ? "bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 cursor-default"
                 : "bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 shadow-[0_0_12px_rgba(6,182,212,0.2)]"
@@ -444,7 +456,7 @@ function CoinCard({
           {coin.exchange === "BINANCE" && (
             <button
               onClick={() => onOpenChart(coin.symbol)}
-              className="flex-none flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] text-gray-300 transition-colors"
+              className="flex-none flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 sm:border-transparent text-[11px] text-gray-200 sm:text-gray-300 transition-colors"
               title="Ana panelde grafikle aç"
             >
               <LineChart size={12} /> Grafik
@@ -546,28 +558,74 @@ function HistoryList({ history, now }: { history: RadarAlertRecord[]; now: numbe
         return (
           <div
             key={`${h.id}-${h.ts}`}
-            className="grid grid-cols-2 sm:grid-cols-[1.1fr_0.6fr_1fr_1fr_1fr_0.9fr_0.9fr] gap-2 px-4 py-3 items-center border-b border-white/5 last:border-0 font-mono text-xs"
+            className="border-b border-white/5 last:border-0"
           >
-            <div className="flex flex-col font-sans">
-              <span className="font-bold text-white">{h.symbol.replace("USDT", "")}</span>
-              <span className="text-[10px] text-gray-500 flex items-center gap-1">
-                <Clock size={9} /> {timeAgo(h.ts, now)} · {h.exchange}
+            {/* Mobile Labeled Card Row (< sm) */}
+            <div className="sm:hidden p-3.5 flex flex-col gap-2.5 font-mono text-xs">
+              <div className="flex items-center justify-between gap-2 font-sans">
+                <div>
+                  <span className="font-bold text-sm text-white">{h.symbol.replace("USDT", "")}</span>
+                  <span className="text-[10px] text-gray-500 ml-1">/USDT</span>
+                  <div className="text-[10px] text-gray-500 flex items-center gap-1 mt-0.5">
+                    <Clock size={9} /> {timeAgo(h.ts, now)} · {h.exchange}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${meta.cls}`}>
+                    {meta.label}
+                  </span>
+                  <span
+                    className={`font-mono font-bold text-xs tabular-nums ${
+                      h.pnlPct === undefined ? "text-gray-600" : h.pnlPct >= 0 ? "text-emerald-400" : "text-rose-400"
+                    }`}
+                  >
+                    {h.pnlPct === undefined ? "—" : fmtPct(h.pnlPct)}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5 rounded-lg bg-black/30 border border-white/5 p-2 text-[10px]">
+                <div>
+                  <span className="block text-[8px] uppercase text-gray-500 font-sans">Skor</span>
+                  <b className="text-gray-200">{h.score}</b>
+                </div>
+                <div>
+                  <span className="block text-[8px] uppercase text-gray-500 font-sans">Giriş</span>
+                  <b className="text-gray-200 tabular-nums">${fmtPrice(h.entry)}</b>
+                </div>
+                <div>
+                  <span className="block text-[8px] uppercase text-rose-400/80 font-sans">Stop</span>
+                  <b className="text-rose-400 tabular-nums">${fmtPrice(h.stop)}</b>
+                </div>
+                <div className="text-right">
+                  <span className="block text-[8px] uppercase text-emerald-400/80 font-sans">Hedef 1</span>
+                  <b className="text-emerald-400 tabular-nums">${fmtPrice(h.tp1)}</b>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop Table Row (sm+) */}
+            <div className="hidden sm:grid grid-cols-[1.1fr_0.6fr_1fr_1fr_1fr_0.9fr_0.9fr] gap-2 px-4 py-3 items-center font-mono text-xs">
+              <div className="flex flex-col font-sans">
+                <span className="font-bold text-white">{h.symbol.replace("USDT", "")}</span>
+                <span className="text-[10px] text-gray-500 flex items-center gap-1">
+                  <Clock size={9} /> {timeAgo(h.ts, now)} · {h.exchange}
+                </span>
+              </div>
+              <span className="text-gray-200">{h.score}</span>
+              <span className="text-gray-200 tabular-nums">${fmtPrice(h.entry)}</span>
+              <span className="text-rose-400 tabular-nums">${fmtPrice(h.stop)}</span>
+              <span className="text-emerald-400 tabular-nums">${fmtPrice(h.tp1)}</span>
+              <span>
+                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border font-sans ${meta.cls}`}>{meta.label}</span>
+              </span>
+              <span
+                className={`text-right font-semibold tabular-nums ${
+                  h.pnlPct === undefined ? "text-gray-600" : h.pnlPct >= 0 ? "text-emerald-400" : "text-rose-400"
+                }`}
+              >
+                {h.pnlPct === undefined ? "—" : fmtPct(h.pnlPct)}
               </span>
             </div>
-            <span className="text-gray-200">{h.score}</span>
-            <span className="text-gray-200">${fmtPrice(h.entry)}</span>
-            <span className="text-rose-400">${fmtPrice(h.stop)}</span>
-            <span className="text-emerald-400">${fmtPrice(h.tp1)}</span>
-            <span>
-              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border font-sans ${meta.cls}`}>{meta.label}</span>
-            </span>
-            <span
-              className={`text-right font-semibold ${
-                h.pnlPct === undefined ? "text-gray-600" : h.pnlPct >= 0 ? "text-emerald-400" : "text-rose-400"
-              }`}
-            >
-              {h.pnlPct === undefined ? "—" : fmtPct(h.pnlPct)}
-            </span>
           </div>
         );
       })}
@@ -1072,28 +1130,31 @@ export default function RadarPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#08090b] text-white">
-      {/* Header */}
-      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 px-4 md:px-6 py-3 border-b border-white/5 bg-[#08090b]/90 backdrop-blur">
-        <div className="flex items-center gap-3">
+    <div className="min-h-screen flex flex-col bg-[#08090b] text-white">
+      {/* Header (Sleek single-row sticky bar on mobile) */}
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 px-3 md:px-6 py-2.5 md:py-3 border-b border-white/5 bg-[#08090b]/90 backdrop-blur-xl">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Link
             href="/"
-            className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+            className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors shrink-0"
+            aria-label="Ana sayfaya dön"
           >
             <ArrowLeft size={16} />
           </Link>
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <Radar size={16} />
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+            <Radar size={15} />
           </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-wide">Pump Radar</h1>
-            <p className="text-[10px] text-gray-500">Binance + MEXC · 15 dk mum · her 60 sn taranır</p>
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold tracking-wide truncate">Pump Radar</h1>
+            <p className="hidden sm:block text-[10px] text-gray-500 truncate">
+              Binance + MEXC · 15 dk mum · her 60 sn taranır
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Alarm Eşiği */}
-          <div className="flex items-center gap-1 rounded-lg bg-white/5 p-0.5" title="Alarm eşiği">
+          <div className="flex items-center gap-0.5 rounded-lg bg-white/5 p-0.5" title="Alarm eşiği">
             {THRESHOLDS.map((t) => (
               <button
                 key={t}
@@ -1101,7 +1162,7 @@ export default function RadarPage() {
                   setThreshold(t);
                   window.localStorage.setItem("radar-threshold", String(t));
                 }}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors ${
+                className={`px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-semibold transition-colors ${
                   threshold === t ? "bg-emerald-500/20 text-emerald-300" : "text-gray-400 hover:text-white"
                 }`}
               >
@@ -1110,75 +1171,84 @@ export default function RadarPage() {
             ))}
           </div>
 
-          {/* Mobil & Masaüstü Bildirim Butonu */}
-          {notifyPerm === "granted" ? (
-            <span
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold"
-              title="Mobil ve masaüstü bildirimleri açık"
-            >
-              <BellRing size={13} />
-              <span className="hidden sm:inline">Bildirim Açık</span>
-            </span>
-          ) : notifyPerm === "denied" ? (
-            <span
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs"
-              title="Tarayıcı ayarlarından bildirim izni verin"
-            >
-              <BellOff size={13} />
-              <span className="hidden sm:inline">İzin Engelli</span>
-            </span>
-          ) : notifyPerm === "ios-install-needed" ? (
-            <button
-              onClick={() => setShowMobileGuide((v) => !v)}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-semibold transition-colors"
-              title="iPhone'da bildirim almak için Ana Ekrana Ekle"
-            >
-              <Smartphone size={13} />
-              <span>iPhone Bildirim Kurulumu</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => void handleEnableNotifications()}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-semibold transition-colors"
-              title="Mobil ve masaüstü bildirimlerini etkinleştir"
-            >
-              <Bell size={13} />
-              <span>Bildirimleri Aç</span>
-            </button>
-          )}
+          {/* Masaüstü Bildirim & Araç Butonları (md+) */}
+          <div className="hidden md:flex items-center gap-2">
+            {notifyPerm === "granted" ? (
+              <span
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold"
+                title="Mobil ve masaüstü bildirimleri açık"
+              >
+                <BellRing size={13} />
+                <span>Bildirim Açık</span>
+              </span>
+            ) : notifyPerm === "denied" ? (
+              <span
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs"
+                title="Tarayıcı ayarlarından bildirim izni verin"
+              >
+                <BellOff size={13} />
+                <span>İzin Engelli</span>
+              </span>
+            ) : notifyPerm === "ios-install-needed" ? (
+              <button
+                onClick={() => setShowMobileGuide((v) => !v)}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-semibold transition-colors"
+                title="iPhone'da bildirim almak için Ana Ekrana Ekle"
+              >
+                <Smartphone size={13} />
+                <span>iPhone Kurulumu</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => void handleEnableNotifications()}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-semibold transition-colors"
+                title="Mobil ve masaüstü bildirimlerini etkinleştir"
+              >
+                <Bell size={13} />
+                <span>Bildirimleri Aç</span>
+              </button>
+            )}
 
-          {/* Ekranı Açık Tut (Mobil Wake Lock) */}
-          {platform.wakeLockSupported && (
-            <button
-              onClick={() => void toggleWakeLock()}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                wakeLockOn
-                  ? "bg-cyan-500/20 border border-cyan-500/30 text-cyan-300"
-                  : "bg-white/5 text-gray-400 hover:text-white"
-              }`}
-              title="Telefon ekranının kapanmasını engeller"
-            >
-              <Sun size={13} />
-              <span className="hidden md:inline">{wakeLockOn ? "Ekran Açık" : "Uyanık Tut"}</span>
-            </button>
-          )}
+            {platform.wakeLockSupported && (
+              <button
+                onClick={() => void toggleWakeLock()}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  wakeLockOn
+                    ? "bg-cyan-500/20 border border-cyan-500/30 text-cyan-300"
+                    : "bg-white/5 text-gray-400 hover:text-white"
+                }`}
+                title="Telefon ekranının kapanmasını engeller"
+              >
+                <Sun size={13} />
+                <span>{wakeLockOn ? "Ekran Açık" : "Uyanık Tut"}</span>
+              </button>
+            )}
 
-          {/* Telefona Uygulama Olarak Yükle / Mobil Rehber */}
-          {(installPrompt || !platform.isStandalone) && (
+            {(installPrompt || !platform.isStandalone) && (
+              <button
+                onClick={() => void handleInstallApp()}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-gray-300 transition-colors"
+                title="Telefon ana ekranına uygulama olarak yükle"
+              >
+                <Download size={12} />
+                <span>{installPrompt ? "Uygulamayı Yükle" : "Mobil Kurulum"}</span>
+              </button>
+            )}
+
             <button
-              onClick={() => void handleInstallApp()}
+              onClick={() => void handleTestNotification()}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-gray-300 transition-colors"
-              title="Telefon ana ekranına uygulama olarak yükle"
+              title="Örnek ses ve bildirim gönder"
             >
-              <Download size={12} />
-              <span className="hidden sm:inline">{installPrompt ? "Uygulamayı Yükle" : "Mobil Kurulum"}</span>
+              <Send size={12} />
+              <span>Test Et</span>
             </button>
-          )}
+          </div>
 
           {/* Sesli Uyarı Butonu */}
           <button
             onClick={toggleSound}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 p-2 md:px-2.5 md:py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               soundOn
                 ? "bg-emerald-500/20 border border-emerald-500/30 text-emerald-300"
                 : "bg-white/5 text-gray-400 hover:text-white"
@@ -1189,29 +1259,75 @@ export default function RadarPage() {
             <span className="hidden md:inline">{soundOn ? "Ses Açık" : "Ses Kapalı"}</span>
           </button>
 
-          {/* Test Bildirimi */}
-          <button
-            onClick={() => void handleTestNotification()}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-gray-300 transition-colors"
-            title="Örnek ses ve bildirim gönder"
-          >
-            <Send size={12} />
-            <span className="hidden sm:inline">Test Et</span>
-          </button>
-
           {/* Yenile */}
           <button
             onClick={() => void refresh()}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs text-gray-300 transition-colors"
+            className="flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-40 text-xs text-gray-300 transition-colors"
+            aria-label="Yenile"
           >
-            {loading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
-            Yenile
+            {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+            <span className="hidden sm:inline">Yenile</span>
           </button>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 md:px-6 py-5 pb-20 sm:pb-6 flex flex-col gap-5">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-5 flex flex-col gap-4 sm:gap-5">
+        {/* Mobil Hızlı Bildirim & Kurulum Araç Şeridi (< md, yatay kaydırılabilir) */}
+        <div className="md:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+          {notifyPerm === "granted" ? (
+            <span className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold shrink-0">
+              <BellRing size={12} /> Bildirim Açık
+            </span>
+          ) : notifyPerm === "denied" ? (
+            <span className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[11px] shrink-0">
+              <BellOff size={12} /> İzin Engelli
+            </span>
+          ) : notifyPerm === "ios-install-needed" ? (
+            <button
+              onClick={() => setShowMobileGuide((v) => !v)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold shrink-0"
+            >
+              <Smartphone size={12} /> iPhone Kurulum
+            </button>
+          ) : (
+            <button
+              onClick={() => void handleEnableNotifications()}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-semibold shrink-0"
+            >
+              <Bell size={12} /> Bildirimleri Aç
+            </button>
+          )}
+
+          {platform.wakeLockSupported && (
+            <button
+              onClick={() => void toggleWakeLock()}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 ${
+                wakeLockOn
+                  ? "bg-cyan-500/20 border border-cyan-500/30 text-cyan-300"
+                  : "bg-white/5 border border-white/10 text-gray-300"
+              }`}
+            >
+              <Sun size={12} /> {wakeLockOn ? "Ekran Açık" : "Uyanık Tut"}
+            </button>
+          )}
+
+          {(installPrompt || !platform.isStandalone) && (
+            <button
+              onClick={() => void handleInstallApp()}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-gray-300 shrink-0"
+            >
+              <Download size={12} /> {installPrompt ? "Yükle" : "Kurulum"}
+            </button>
+          )}
+
+          <button
+            onClick={() => void handleTestNotification()}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[11px] text-gray-300 shrink-0"
+          >
+            <Send size={12} /> Test Et
+          </button>
+        </div>
         {/* Mobil Bildirim & Kurulum Rehberi Kartı */}
         {(showMobileGuide || notifyPerm === "ios-install-needed" || (platform.isMobile && notifyPerm === "default")) && (
           <section className="rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-950/30 via-[#0d0e12] to-[#0d0e12] p-4 flex flex-col gap-3">
@@ -1277,12 +1393,12 @@ export default function RadarPage() {
 
         {/* Canlı Olan Biten Şeridi */}
         <section className="rounded-2xl border border-white/10 bg-[#0d0e12] p-3.5 flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold text-white">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <Activity size={14} className="text-emerald-400" />
-              <span>CANLI OLAN BİTEN AKIŞI</span>
-              <span className="text-[10px] font-normal text-gray-400">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-white min-w-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
+              <Activity size={14} className="text-emerald-400 shrink-0" />
+              <span className="truncate">CANLI OLAN BİTEN AKIŞI</span>
+              <span className="hidden lg:inline text-[10px] font-normal text-gray-400">
                 (Yeni alarmlar, +%3/+%5/+%10 yükselişler, hedef/stop vuruşları ve skor sıçramaları)
               </span>
             </div>
@@ -1291,7 +1407,7 @@ export default function RadarPage() {
                 setTab("events");
                 setUnreadCount(0);
               }}
-              className="text-[11px] text-emerald-400 hover:underline font-semibold"
+              className="text-[11px] text-emerald-400 hover:underline font-semibold shrink-0"
             >
               Tümünü Gör ({events.length}) →
             </button>
@@ -1362,15 +1478,16 @@ export default function RadarPage() {
             value={stats.avgPnl === null ? "—" : fmtPct(stats.avgPnl)}
             sub={`${stats.open} açık takip`}
             tone={stats.avgPnl === null ? "text-white" : stats.avgPnl >= 0 ? "text-emerald-400" : "text-rose-400"}
+            className="col-span-2 md:col-span-1"
           />
         </section>
 
         {/* Sekmeler */}
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex gap-1 rounded-xl bg-white/5 p-1">
+          <div className="flex gap-1 rounded-xl bg-white/5 p-1 overflow-x-auto no-scrollbar max-w-full">
             <button
               onClick={() => setTab("radar")}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 whitespace-nowrap ${
                 tab === "radar" ? "bg-emerald-500/20 text-emerald-300" : "text-gray-400 hover:text-white"
               }`}
             >
@@ -1381,7 +1498,7 @@ export default function RadarPage() {
                 setTab("events");
                 setUnreadCount(0);
               }}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 whitespace-nowrap ${
                 tab === "events" ? "bg-emerald-500/20 text-emerald-300" : "text-gray-400 hover:text-white"
               }`}
             >
@@ -1394,11 +1511,11 @@ export default function RadarPage() {
             </button>
             <button
               onClick={() => setTab("history")}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 whitespace-nowrap ${
                 tab === "history" ? "bg-emerald-500/20 text-emerald-300" : "text-gray-400 hover:text-white"
               }`}
             >
-              <Clock size={12} /> Alarm Geçmişi ({history.length})
+              <Clock size={12} /> Geçmiş ({history.length})
             </button>
           </div>
 
@@ -1433,10 +1550,10 @@ export default function RadarPage() {
         {tab === "radar" ? (
           <>
             {/* Hızlı Strateji Filtreleri (Özellik 2, 3, 4) */}
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap -mx-1 px-1">
               <button
                 onClick={() => setFilterMode("clean")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all shrink-0 whitespace-nowrap ${
                   filterMode === "clean"
                     ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-200"
                     : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
@@ -1447,7 +1564,7 @@ export default function RadarPage() {
 
               <button
                 onClick={() => setFilterMode("micro_burst")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all shrink-0 whitespace-nowrap ${
                   filterMode === "micro_burst"
                     ? "bg-amber-500/20 border-amber-400/50 text-amber-200"
                     : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
@@ -1458,25 +1575,25 @@ export default function RadarPage() {
 
               <button
                 onClick={() => setFilterMode("short_squeeze")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all shrink-0 whitespace-nowrap ${
                   filterMode === "short_squeeze"
                     ? "bg-violet-500/20 border-violet-400/50 text-violet-200"
                     : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
                 }`}
               >
-                🧨 Short Squeeze Adayları ({squeezeCoins.length})
+                🧨 Short Squeeze ({squeezeCoins.length})
               </button>
 
               <button
                 onClick={() => setFilterMode("traps")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all shrink-0 whitespace-nowrap ${
                   filterMode === "traps"
                     ? "bg-rose-500/20 border-rose-400/50 text-rose-200"
                     : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
                 }`}
                 title="CVD uyumsuzluğu, ağır satış duvarı veya üst fitil reddi nedeniyle elenen sahte yükselişler"
               >
-                <ShieldAlert size={12} /> 🛡️ Yakalanan Tuzaklar ({trapCoins.length})
+                <ShieldAlert size={12} /> 🛡️ Tuzaklar ({trapCoins.length})
               </button>
             </div>
 
@@ -1525,24 +1642,7 @@ export default function RadarPage() {
       </main>
 
       {/* Mobil Alt Navigasyon Barı */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 backdrop-blur-xl border-t border-white/10 flex items-center justify-around py-2 px-1 safe-area-bottom">
-        <Link href="/" className="flex flex-col items-center gap-0.5 text-gray-400 hover:text-white transition-colors">
-          <Home size={18} />
-          <span className="text-[9px] font-semibold">Ana Sayfa</span>
-        </Link>
-        <div className="flex flex-col items-center gap-0.5 text-emerald-400">
-          <Radar size={18} />
-          <span className="text-[9px] font-semibold">Pump Radar</span>
-        </div>
-        <Link href="/screener" className="flex flex-col items-center gap-0.5 text-gray-400 hover:text-white transition-colors">
-          <LayoutGrid size={18} />
-          <span className="text-[9px] font-semibold">Küp Ekran</span>
-        </Link>
-        <Link href="/mexc" className="flex flex-col items-center gap-0.5 text-gray-400 hover:text-white transition-colors">
-          <Coins size={18} />
-          <span className="text-[9px] font-semibold">MEXC</span>
-        </Link>
-      </nav>
+      <MobileBottomNav />
     </div>
   );
 }

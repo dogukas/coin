@@ -180,20 +180,34 @@ body {
 
 /* Safe area padding for iPhone notch/home indicator */
 .safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 8px);
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0.5rem));
 }
 
-/* Add bottom padding on mobile to prevent content being hidden behind bottom nav */
+/* Eliminate tap delay on mobile without forcing giant heights on compact badges/pills */
+button,
+a,
+select,
+input {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hide scrollbars on horizontal mobile pill strips while preserving touch scroll */
+.no-scrollbar,
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep Sonner toasts above fixed mobile bottom nav */
 @media (max-width: 639px) {
-  main {
-    padding-bottom: 64px;
-  }
-}
-
-/* Improve touch targets on mobile */
-@media (max-width: 768px) {
-  button, a {
-    min-height: 36px;
+  [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 

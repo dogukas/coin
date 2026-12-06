@@ -311,11 +311,17 @@ export default function CandlestickChart() {
       setHoveredCandle(found ?? null);
     });
 
-    // Resize observer
+    // Resize observer (guard zero dimensions when tab is hidden on mobile & adapt font size)
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const { width, height } = entry.contentRect;
-        chart.applyOptions({ width, height });
+        if (width > 0 && height > 0) {
+          chart.applyOptions({
+            width,
+            height,
+            layout: { fontSize: width < 480 ? 10 : 12 },
+          });
+        }
       }
     });
     resizeObserver.observe(chartContainerRef.current);
@@ -951,14 +957,14 @@ export default function CandlestickChart() {
     ind?.vwap && latestClose > 0 ? ((latestClose - ind.vwap) / ind.vwap) * 100 : null;
 
   return (
-    <div className="relative w-full h-full min-h-[400px] flex-1 flex flex-col">
+    <div className="relative w-full h-full min-h-[340px] sm:min-h-[400px] flex-1 flex flex-col">
       {/* Top Chart Controls & Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 px-3 border-b border-white/5 bg-black/40 backdrop-blur-sm z-20">
-        {/* Left: Dynamic Live Indicator Values */}
-        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+      <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-1.5 p-2 px-2.5 sm:px-3 border-b border-white/5 bg-black/40 backdrop-blur-sm z-20">
+        {/* Left: Dynamic Live Indicator Values (Single horizontal scroll row on mobile) */}
+        <div className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar lg:flex-wrap text-[10px] sm:text-[11px] font-mono whitespace-nowrap">
           {toggles.ema && (
             <>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 shrink-0">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#00bcd4" }} />
                 <span className="text-cyan-400 font-semibold">EMA20</span>
                 {ind?.ema_20 && (
@@ -966,7 +972,7 @@ export default function CandlestickChart() {
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 shrink-0">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#ff9800" }} />
                 <span className="text-amber-400 font-semibold">EMA50</span>
                 {ind?.ema_50 && (
@@ -974,7 +980,7 @@ export default function CandlestickChart() {
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 shrink-0">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#b0bec5" }} />
                 <span className="text-gray-300 font-semibold">EMA200</span>
                 {ind?.ema_200 && (
@@ -985,17 +991,17 @@ export default function CandlestickChart() {
           )}
 
           {toggles.bb && ind?.bb_upper && ind?.bb_lower && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 shrink-0">
               <span className="w-2 h-2 rounded-full bg-purple-400" />
-              <span className="text-purple-300 font-semibold">BB(20,2)</span>
+              <span className="text-purple-300 font-semibold">BB</span>
               <span className="text-white/60 tabular-nums text-[10px]">
-                [{formatNumber(ind.bb_lower)} - {formatNumber(ind.bb_upper)}]
+                [{formatNumber(ind.bb_lower)}-{formatNumber(ind.bb_upper)}]
               </span>
             </div>
           )}
 
           {toggles.vwap && ind?.vwap && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 shrink-0">
               <span className="w-2 h-2 rounded-full bg-fuchsia-400" />
               <span className="text-fuchsia-300 font-semibold">VWAP</span>
               <span className="text-white/80 tabular-nums">{formatNumber(ind.vwap)}</span>
@@ -1004,7 +1010,7 @@ export default function CandlestickChart() {
 
           {toggles.obImpact && bookImpact && (
             <div
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10px] ${
+              className={`hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10px] shrink-0 ${
                 bookImpact.direction === "BULLISH"
                   ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                   : bookImpact.direction === "BEARISH"
@@ -1023,11 +1029,11 @@ export default function CandlestickChart() {
           )}
         </div>
 
-        {/* Right: Interactive Indicator Layer Toggles */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
+        {/* Right: Interactive Indicator Layer Toggles (Single scrollable strip on mobile) */}
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar lg:flex-wrap bg-black/50 p-1 rounded-xl border border-white/10 max-w-full">
           <button
             onClick={() => setToggles((t) => ({ ...t, chartInfo: !t.chartInfo }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.chartInfo
                 ? "bg-sky-500/20 text-sky-300 border border-sky-500/40 shadow-[0_0_8px_rgba(14,165,233,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1035,12 +1041,12 @@ export default function CandlestickChart() {
             title="Grafik Üstü Canlı İnfo Katmanları & Mum Denetçisi"
           >
             <span className={`w-1.5 h-1.5 rounded-full ${toggles.chartInfo ? "bg-sky-400" : "bg-gray-600"}`} />
-            Grafik İnfo
+            İnfo
           </button>
 
           <button
             onClick={() => setToggles((t) => ({ ...t, vpvr: !t.vpvr }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.vpvr
                 ? "bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 shadow-[0_0_8px_rgba(217,70,239,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1048,12 +1054,12 @@ export default function CandlestickChart() {
             title="Grafik Üstü Hacim Profili (VPVR) & POC Adil Değer Mıknatısı"
           >
             <span className={`w-1.5 h-1.5 rounded-full ${toggles.vpvr ? "bg-fuchsia-400" : "bg-gray-600"}`} />
-            VPVR & POC
+            VPVR
           </button>
 
           <button
             onClick={() => setToggles((t) => ({ ...t, liqMagnet: !t.liqMagnet }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.liqMagnet
                 ? "bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-[0_0_8px_rgba(244,63,94,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1066,7 +1072,7 @@ export default function CandlestickChart() {
 
           <button
             onClick={() => setToggles((t) => ({ ...t, backtest: !t.backtest }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.backtest
                 ? "bg-emerald-500/25 text-emerald-300 border border-emerald-500/50 shadow-[0_0_8px_rgba(16,185,129,0.3)]"
                 : "text-emerald-400/90 hover:text-emerald-300 border border-emerald-500/20 bg-emerald-500/10"
@@ -1083,7 +1089,7 @@ export default function CandlestickChart() {
 
           <button
             onClick={() => setToggles((t) => ({ ...t, ema: !t.ema }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.ema
                 ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_8px_rgba(6,182,212,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1096,7 +1102,7 @@ export default function CandlestickChart() {
 
           <button
             onClick={() => setToggles((t) => ({ ...t, bb: !t.bb }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.bb
                 ? "bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-[0_0_8px_rgba(168,85,247,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1109,7 +1115,7 @@ export default function CandlestickChart() {
 
           <button
             onClick={() => setToggles((t) => ({ ...t, vwap: !t.vwap }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.vwap
                 ? "bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 shadow-[0_0_8px_rgba(217,70,239,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1122,7 +1128,7 @@ export default function CandlestickChart() {
 
           <button
             onClick={() => setToggles((t) => ({ ...t, signals: !t.signals }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.signals
                 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_8px_rgba(16,185,129,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1130,12 +1136,12 @@ export default function CandlestickChart() {
             title="Grafik Üzeri AL / SAT Okları"
           >
             <span className={`w-1.5 h-1.5 rounded-full ${toggles.signals ? "bg-emerald-400" : "bg-gray-600"}`} />
-            Sinyaller
+            Sinyal
           </button>
 
           <button
             onClick={() => setToggles((t) => ({ ...t, obImpact: !t.obImpact }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.obImpact
                 ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_8px_rgba(245,158,11,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1143,12 +1149,12 @@ export default function CandlestickChart() {
             title="Emir Defteri Fiyat Etkisi & Destek/Direnç Duvarları"
           >
             <span className={`w-1.5 h-1.5 rounded-full ${toggles.obImpact ? "bg-amber-400" : "bg-gray-600"}`} />
-            Derinlik Etki
+            Duvarlar
           </button>
 
           <button
             onClick={() => setToggles((t) => ({ ...t, rsi: !t.rsi }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.rsi
                 ? "bg-violet-500/20 text-violet-300 border border-violet-500/40 shadow-[0_0_8px_rgba(139,92,246,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1161,7 +1167,7 @@ export default function CandlestickChart() {
 
           <button
             onClick={() => setToggles((t) => ({ ...t, macd: !t.macd }))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
               toggles.macd
                 ? "bg-blue-500/20 text-blue-300 border border-blue-500/40 shadow-[0_0_8px_rgba(59,130,246,0.25)]"
                 : "text-gray-400 hover:text-gray-200 border border-transparent"
@@ -1175,23 +1181,23 @@ export default function CandlestickChart() {
       </div>
 
       {/* Main Chart Canvas */}
-      <div className="relative flex-1 w-full min-h-[360px]">
-        {/* Grafik Üstü Sol HUD: Canlı / Seçili Mum Denetçisi (OHLCV) & Teknik/Akıllı Para Telemetri Şeridi */}
+      <div className="relative flex-1 w-full min-h-[280px] sm:min-h-[360px]">
+        {/* Grafik Üstü Sol HUD: Canlı / Seçili Mum Denetçisi (OHLCV) — Mobilde tek kompakt şerit, masaüstünde tam telemetri */}
         {toggles.chartInfo && inspectedCandle && (
-          <div className="absolute top-2.5 left-3 z-10 pointer-events-none flex flex-col gap-1.5 max-w-[calc(100%-95px)] sm:max-w-[calc(100%-240px)]">
-            {/* Satır 1: Crosshair (İmleç) Canlı Mum Denetçisi (OHLCV + Mum İçi Alıcı/Satıcı Oranı + Mum Formasyonu) */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-xl bg-[#08090b]/85 border border-white/10 backdrop-blur-md shadow-lg text-[10px] font-mono">
+          <div className="absolute top-2 left-2 sm:top-2.5 sm:left-3 z-10 pointer-events-none flex flex-col gap-1.5 max-w-[calc(100%-70px)] sm:max-w-[calc(100%-240px)]">
+            {/* Satır 1: Crosshair (İmleç) Canlı Mum Denetçisi */}
+            <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-0.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-[#08090b]/80 border border-white/10 backdrop-blur-md shadow-lg text-[9px] sm:text-[10px] font-mono">
               <span
-                className={`px-1.5 py-0.5 rounded font-sans font-bold text-[9px] tracking-wide ${
+                className={`px-1.5 py-0.5 rounded font-sans font-bold text-[8px] sm:text-[9px] tracking-wide ${
                   isHoveringHistorical
                     ? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
                     : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
                 }`}
               >
-                {isHoveringHistorical ? `🔍 ${candleTimeLabel}` : "🟢 CANLI MUM"}
+                {isHoveringHistorical ? `🔍 ${candleTimeLabel}` : "🟢 CANLI"}
               </span>
 
-              <span className="text-gray-400">
+              <span className="hidden sm:inline text-gray-400">
                 A: <strong className="text-white tabular-nums">${formatNumber(inspectedCandle.open)}</strong>
               </span>
               <span className="text-gray-400">
@@ -1215,8 +1221,13 @@ export default function CandlestickChart() {
                 {candleChangePct.toFixed(2)}%
               </span>
 
-              <span className="text-gray-400">
+              <span className="hidden sm:inline text-gray-400">
                 Hacim: <strong className="text-cyan-300 tabular-nums">${formatVolume(candleUsdVol)}</strong>
+              </span>
+
+              {/* Mum Kapanış Sayacı (Mobilde kompakt burada gösterilir) */}
+              <span className="sm:hidden text-amber-300 font-bold tabular-nums">
+                ⏱ {countdownText}
               </span>
 
               {/* Mum İçi Alıcı / Satıcı Baskı Mini Barı */}
@@ -1235,10 +1246,10 @@ export default function CandlestickChart() {
                 </span>
               </div>
 
-              {/* 3. Otomatik Mum Formasyonu Rozeti (Hammer, Shooting Star, Engulfing, Marubozu, Doji) */}
+              {/* 3. Otomatik Mum Formasyonu Rozeti */}
               {candlePattern && (
                 <span
-                  className={`px-1.5 py-0.5 rounded font-sans font-bold text-[9px] border ${
+                  className={`hidden sm:inline-flex px-1.5 py-0.5 rounded font-sans font-bold text-[9px] border ${
                     candlePattern.tone === "BULL"
                       ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"
                       : candlePattern.tone === "BEAR"
@@ -1252,14 +1263,14 @@ export default function CandlestickChart() {
 
               {/* Grafik Üstü Anlık Sağlam Para Girişi Rozeti */}
               {isHeavyMoneyEntering && (
-                <span className="px-2 py-0.5 rounded-md bg-emerald-400 text-black font-sans font-extrabold text-[9px] tracking-wide animate-pulse shadow-[0_0_12px_rgba(16,185,129,0.5)]">
+                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-emerald-400 text-black font-sans font-extrabold text-[9px] tracking-wide animate-pulse shadow-[0_0_12px_rgba(16,185,129,0.5)]">
                   🚨 SAĞLAM PARA GİRİŞİ ({inspectedVolSpikeMult.toFixed(1)}x Hacim • %{candleBuyRatioPct.toFixed(0)} Alıcı)
                 </span>
               )}
             </div>
 
-            {/* Satır 2: Grafik Üstü Teknik & Akıllı Para (CVD) & 60M Kanal Telemetrisi */}
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+            {/* Satır 2: Grafik Üstü Teknik & Akıllı Para (CVD) & 60M Kanal Telemetrisi (sm+ ekranlarda açık) */}
+            <div className="hidden sm:flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
               {signalData && (
                 <div
                   className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border backdrop-blur-md ${
@@ -1343,8 +1354,8 @@ export default function CandlestickChart() {
               )}
             </div>
 
-            {/* Satır 3: Smart Money (ICT BOS/CHoCH/FVG) + Likidasyon Mıknatısı + POC + Vadeli (Futures) Şeridi */}
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+            {/* Satır 3: Smart Money (ICT BOS/CHoCH/FVG) + Likidasyon Mıknatısı + POC + Vadeli (Futures) Şeridi (md+ ekranlarda açık) */}
+            <div className="hidden md:flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
               {smartMoney && (
                 <div
                   className={`flex items-center gap-1.5 px-2 py-0.5 rounded-lg border backdrop-blur-md ${
@@ -1465,7 +1476,7 @@ export default function CandlestickChart() {
         {/* 2. Sağ Kenar Yatay Hacim Profili (VPVR) Histogram Katmanı */}
         {toggles.vpvr && volumeProfile && (
           <div
-            className="absolute top-16 bottom-11 right-[66px] w-24 sm:w-28 z-10 pointer-events-none flex flex-col justify-between gap-[2px] opacity-80"
+            className="absolute top-12 sm:top-16 bottom-9 sm:bottom-11 right-[54px] sm:right-[66px] w-12 sm:w-24 md:w-28 z-10 pointer-events-none flex flex-col justify-between gap-[2px] opacity-75 sm:opacity-80"
             title={`POC (Adil Değer): $${formatNumber(volumeProfile.pocPrice)} | Değer Alanı: $${formatNumber(volumeProfile.valPrice)} - $${formatNumber(volumeProfile.vahPrice)}`}
           >
             {volumeProfile.bins.map((bin) => (
@@ -1499,7 +1510,7 @@ export default function CandlestickChart() {
 
         {/* 5. Grafik Üstü Canlı Sinyal Backtest Karnesi (Toggles.backtest Açıkken) */}
         {toggles.backtest && backtestReport && (
-          <div className="absolute bottom-9 left-3 z-20 w-[330px] sm:w-[380px] p-3 rounded-2xl bg-[#08090b]/95 border border-emerald-500/35 backdrop-blur-xl shadow-2xl text-[11px] font-mono">
+          <div className="absolute bottom-8 sm:bottom-9 left-2 right-2 sm:right-auto sm:left-3 z-20 sm:w-[380px] p-2.5 sm:p-3 rounded-2xl bg-[#08090b]/95 border border-emerald-500/35 backdrop-blur-xl shadow-2xl text-[10px] sm:text-[11px] font-mono">
             <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10">
               <div className="flex items-center gap-1.5">
                 <span className="text-sm">🧪</span>

@@ -184,7 +184,7 @@ export default function CrossExchangeRadar() {
           return (
             <div
               key={item.symbol}
-              className={`p-2.5 rounded-xl border transition-all text-xs flex items-center justify-between ${
+              className={`p-2 sm:p-2.5 rounded-xl border transition-all text-xs flex items-center justify-between gap-2 ${
                 item.flagged
                   ? "bg-amber-500/[0.05] border-amber-500/25"
                   : hasSpread
@@ -192,34 +192,34 @@ export default function CrossExchangeRadar() {
                   : "bg-white/[0.02] border-white/5"
               }`}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
                 <span className="font-bold text-white text-[12px]">{item.symbol.replace("USDT", "")}</span>
                 {item.flagged && item.premium && (
-                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold flex items-center gap-1">
-                    <Zap size={9} />
-                    {item.premium === "mexc" ? "MEXC primli" : "Binance primli"}
+                  <span className="text-[8px] sm:text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 font-semibold inline-flex items-center gap-0.5 w-fit whitespace-nowrap">
+                    <Zap size={8} />
+                    {item.premium === "mexc" ? "MEXC+" : "Binance+"}
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-4 text-[11px] font-mono">
+              <div className="flex items-center gap-2 sm:gap-4 text-[10px] sm:text-[11px] font-mono shrink-0">
                 <div className="text-right">
-                  <div className="text-[9px] text-gray-500 uppercase">Binance</div>
-                  <div className="text-gray-300 font-semibold">
+                  <div className="text-[8px] sm:text-[9px] text-gray-500 uppercase">Binance</div>
+                  <div className="text-gray-300 font-semibold tabular-nums">
                     {item.binancePrice !== null ? `$${formatPrice(item.binancePrice)}` : "—"}
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-[9px] text-gray-500 uppercase">MEXC</div>
-                  <div className="text-gray-300 font-semibold">
+                  <div className="text-[8px] sm:text-[9px] text-gray-500 uppercase">MEXC</div>
+                  <div className="text-gray-300 font-semibold tabular-nums">
                     {item.mexcPrice !== null ? `$${formatPrice(item.mexcPrice)}` : "—"}
                   </div>
                 </div>
 
-                <div className="min-w-[64px] text-right">
+                <div className="min-w-[52px] sm:min-w-[64px] text-right">
                   <span
-                    className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                    className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
                       item.spreadPct === null
                         ? "text-gray-600 bg-white/5"
                         : item.flagged

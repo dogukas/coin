@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useDashboardStore } from "@/lib/store";
-import { formatNumber, formatVolume, getSignalLevel, type CandleData } from "@/lib/utils";
+import { formatNumber, formatPrice, formatVolume, getSignalLevel, type CandleData } from "@/lib/utils";
 import { buildSignalPayloadFromCandles } from "@/lib/indicators";
 import { runSignalBacktest } from "@/lib/chartAnalytics";
 import type { FuturesIntelPayload } from "@/app/api/market/futures/[symbol]/route";
@@ -221,24 +221,24 @@ export default function SignalCard() {
   const progress = (score / 100) * circumference;
 
   return (
-    <main className={`@container w-full max-w-[420px] bg-gradient-to-br ${t.cardBg} border ${t.line} rounded-[20px] p-4 flex flex-col gap-4 ${t.shadow} font-sans`}>
+    <div className={`@container w-full xl:max-w-[420px] bg-gradient-to-br ${t.cardBg} border ${t.line} rounded-[20px] p-3.5 sm:p-4 flex flex-col gap-3.5 sm:gap-4 ${t.shadow} font-sans`}>
       
       {/* Header */}
-      <header className="flex items-center justify-between gap-3 flex-wrap">
+      <header className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <h1 className="m-0 text-[13px] tracking-[0.14em] font-bold uppercase text-slate-100">Sinyal Durumu</h1>
+          <h2 className="m-0 text-[12px] sm:text-[13px] tracking-[0.14em] font-bold uppercase text-slate-100">Sinyal Durumu</h2>
           <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-white/10 text-emerald-400 font-bold border border-white/5">
             {activeSymbol.replace("USDT", "")}
           </span>
         </div>
-        <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.1em] uppercase px-3 py-1 rounded-full border ${t.pillBg}`}>
+        <span className={`inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-[0.1em] uppercase px-2.5 sm:px-3 py-1 rounded-full border ${t.pillBg}`}>
           {label}
         </span>
       </header>
 
       {/* Hero */}
-      <section className="flex items-center gap-4 flex-wrap justify-center @[380px]:justify-start">
-        <div className="relative flex-none w-[110px] h-[110px]">
+      <section className="flex items-center gap-4 flex-wrap justify-center @[340px]:justify-start">
+        <div className="relative flex-none w-[96px] h-[96px] sm:w-[110px] sm:h-[110px]">
           <svg viewBox="0 0 100 100" aria-hidden="true" className="w-full h-full -rotate-90 overflow-visible">
             <circle cx="50" cy="50" r={radius} fill="none" className={`stroke-current ${t.trackBg.replace('bg-', 'text-')}`} strokeWidth="9" />
             <circle 
@@ -249,16 +249,16 @@ export default function SignalCard() {
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <b className="font-mono text-[32px] font-semibold leading-none" style={{ color: t.mainColor }}>{score}</b>
+            <b className="font-mono text-[28px] sm:text-[32px] font-semibold leading-none" style={{ color: t.mainColor }}>{score}</b>
             <small className="mt-1 text-[10px] tracking-[0.16em] text-slate-400 uppercase">Puan</small>
           </div>
         </div>
         
-        <div className="min-w-0 flex flex-col gap-1.5 text-center @[380px]:text-left">
-          <div className="font-mono text-[26px] font-semibold tabular-nums tracking-[-0.01em] text-slate-100">
-            ${Math.floor(price)}<i className="not-italic text-slate-400">.{(price % 1).toFixed(2).substring(2)}</i>
+        <div className="min-w-0 flex flex-col gap-1.5 text-center @[340px]:text-left">
+          <div className="font-mono text-[22px] sm:text-[26px] font-semibold tabular-nums tracking-[-0.01em] text-slate-100">
+            ${price > 0 ? formatPrice(price) : "—"}
           </div>
-          <div className="inline-flex items-center justify-center @[380px]:justify-start gap-1.5 text-[13px] font-bold tracking-[0.06em] uppercase" style={{ color: t.mainColor }}>
+          <div className="inline-flex items-center justify-center @[340px]:justify-start gap-1.5 text-[12px] sm:text-[13px] font-bold tracking-[0.06em] uppercase" style={{ color: t.mainColor }}>
             <TrendIcon size={16} strokeWidth={2.4} />
             {label}
           </div>
@@ -480,6 +480,6 @@ export default function SignalCard() {
           )}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

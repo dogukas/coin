@@ -115,7 +115,7 @@ export default function PumpAlerts() {
                 (t) => (
                   <div
                     className={`
-                      w-[320px] p-4 rounded-xl border backdrop-blur-xl shadow-2xl cursor-pointer transition-all hover:scale-[1.02]
+                      w-[calc(100vw-2rem)] max-w-[320px] p-3.5 sm:p-4 rounded-xl border backdrop-blur-xl shadow-2xl cursor-pointer transition-all hover:scale-[1.02]
                       ${
                         isPump
                           ? "bg-emerald-950/80 border-emerald-500/50 shadow-emerald-900/20"

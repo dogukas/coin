@@ -181,10 +181,10 @@ export default function SmartMoneyInflowRadar() {
   let active60sBuyUsd = 0;
   let active60sSellUsd = 0;
   let activeWhaleBuyCount = 0;
-  const nowMs = Date.now();
+  const refTradeMs = trades.length > 0 ? trades[0].time : 0;
 
   for (const t of trades) {
-    if (nowMs - t.time <= 60_000) {
+    if (refTradeMs - t.time <= 60_000) {
       const usd = t.price * t.quantity;
       if (!t.is_buyer_maker) {
         active60sBuyUsd += usd;
@@ -394,45 +394,76 @@ export default function SmartMoneyInflowRadar() {
   return (
     <section
       aria-label="Canlı Sağlam Para Girişi Radarı"
-      className="w-full rounded-2xl bg-gradient-to-r from-[#081512] via-[#0d0e12] to-[#120e1a] border border-emerald-500/30 p-3 shadow-[0_10px_30px_rgba(16,185,129,0.12)] flex flex-col gap-2.5"
+      className="w-full rounded-2xl bg-gradient-to-r from-[#081512] via-[#0d0e12] to-[#120e1a] border border-emerald-500/30 p-2.5 sm:p-3 shadow-[0_10px_30px_rgba(16,185,129,0.12)] flex flex-col gap-2"
     >
       {/* Üst Satır: Başlık + Aktif Coin 60sn Canlı Nakit Giriş Sayacı + Sesli Alarm Kontrolü */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold">
-            <Flame size={14} className="text-emerald-400 animate-pulse" />
-            <span>CANLI PARA GİRİŞİ RADARI</span>
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2">
+        <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] sm:text-xs font-bold shrink-0">
+            <Flame size={13} className="text-emerald-400 animate-pulse shrink-0" />
+            <span className="sm:hidden">PARA GİRİŞİ</span>
+            <span className="hidden sm:inline">CANLI PARA GİRİŞİ RADARI</span>
+          </div>
+
+          {/* Mobil hızlı ses/test kontrolleri */}
+          <div className="flex sm:hidden items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleSound}
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold transition-all ${
+                soundEnabled
+                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                  : "bg-white/5 text-gray-400 border-white/10"
+              }`}
+              aria-label="Sesli alarmı aç/kapat"
+            >
+              {soundEnabled ? <Volume2 size={12} /> : <VolumeX size={12} />}
+              <span>{soundEnabled ? "Ses" : "Sessiz"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playInflowSonarSound();
+                if (inflowList.length > 0) setSpotlightAlert(inflowList[0]);
+              }}
+              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[10px] font-bold"
+            >
+              <BellRing size={11} />
+              <span>Test</span>
+            </button>
           </div>
 
           {/* Aktif Coin 60 Saniye Net Para Akışı Sayacı */}
           <div
-            className={`flex items-center gap-2 px-3 py-1 rounded-xl border text-xs font-mono ${
+            className={`w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-2.5 sm:px-3 py-1 rounded-xl border text-[11px] sm:text-xs font-mono ${
               activeNetInflowUsd >= 0
                 ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                 : "bg-rose-500/10 border-rose-500/30 text-rose-300"
             }`}
           >
-            <span className="font-sans font-bold text-white/90">
-              {activeSymbol.replace("USDT", "")} Anlık Akış:
+            <span className="font-sans font-bold text-white/90 truncate">
+              {activeSymbol.replace("USDT", "")} Akış:
             </span>
-            <strong className="tabular-nums">
-              {activeNetInflowUsd >= 0 ? "+" : "-"}${formatVolume(Math.abs(activeNetInflowUsd))}
-            </strong>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-white/90 tabular-nums">
-              %{activeBuyRatioPct.toFixed(0)} Alıcı
-            </span>
-            {activeVolMult >= 1.5 && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold tabular-nums">
-                ⚡ {activeVolMult.toFixed(1)}x Hacim
+            <div className="flex items-center gap-1.5 shrink-0">
+              <strong className="tabular-nums">
+                {activeNetInflowUsd >= 0 ? "+" : "-"}${formatVolume(Math.abs(activeNetInflowUsd))}
+              </strong>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-white/90 tabular-nums">
+                %{activeBuyRatioPct.toFixed(0)} Alıcı
               </span>
-            )}
+              {activeVolMult >= 1.5 && (
+                <span className="hidden md:inline-block text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold tabular-nums">
+                  ⚡ {activeVolMult.toFixed(1)}x Hacim
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Sağ: Hassasiyet Seçici + Sesli Alarm Aç/Kapat + Test Butonu */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Sağ: Hassasiyet Seçici + Sesli Alarm Aç/Kapat + Test Butonu (sm+) */}
+        <div className="hidden sm:flex flex-wrap items-center gap-1.5">
           <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-black/40 border border-white/10 text-[10px] font-mono">
-            <span className="text-gray-400 font-sans">Alarm Eşiği:</span>
+            <span className="text-gray-400 font-sans">Eşik:</span>
             {[10000, 25000, 50000, 100000].map((val) => (
               <button
                 key={val}
@@ -460,7 +491,7 @@ export default function SmartMoneyInflowRadar() {
             title="Sağlam para girdiğinde sesli sonar alarmı çal"
           >
             {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
-            <span>{soundEnabled ? "Sesli Alarm AÇIK" : "Ses Kapalı"}</span>
+            <span>{soundEnabled ? "Ses AÇIK" : "Ses Kapalı"}</span>
           </button>
 
           <button
@@ -482,8 +513,8 @@ export default function SmartMoneyInflowRadar() {
 
       {/* Yakalanan Acil "🚨 SAĞLAM PARA GİRİŞİ" Spotlight Aksiyon Kartı */}
       {spotlightAlert && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-cyan-500/15 border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.22)]">
-          <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 p-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-cyan-500/15 border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.22)]">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-0.5 rounded-md bg-emerald-400 text-black font-extrabold text-[10px] tracking-wider uppercase animate-pulse">
               🚨 {spotlightAlert.tag}
             </span>
@@ -494,37 +525,37 @@ export default function SmartMoneyInflowRadar() {
               ${formatNumber(spotlightAlert.price)}
             </span>
             <span className="text-xs font-mono px-2 py-0.5 rounded-lg bg-black/50 border border-emerald-500/35 text-emerald-300 font-bold tabular-nums">
-              💰 Net Giriş: +${formatVolume(spotlightAlert.netInflowUsd)}
+              💰 +${formatVolume(spotlightAlert.netInflowUsd)}
             </span>
             <span className="text-[11px] font-mono text-white/90 tabular-nums">
-              Alıcı Baskısı: <strong className="text-emerald-400">%{spotlightAlert.buyRatioPct.toFixed(0)}</strong> • Hacim:{" "}
+              Alıcı: <strong className="text-emerald-400">%{spotlightAlert.buyRatioPct.toFixed(0)}</strong> •{" "}
               <strong className="text-amber-300">{spotlightAlert.volumeSpikeMult.toFixed(1)}x</strong>
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               type="button"
               onClick={() => setSymbol(spotlightAlert.symbol)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[11px] font-bold transition-colors cursor-pointer"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[11px] font-bold transition-colors cursor-pointer"
             >
               <BarChart3 size={12} className="text-cyan-300" />
-              <span>Grafiğe Aç</span>
+              <span>Grafik</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleQuickTrackInflow(spotlightAlert)}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-[11px] font-extrabold transition-colors cursor-pointer shadow-md"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-[11px] font-extrabold transition-colors cursor-pointer shadow-md"
             >
               <Target size={12} />
-              <span>TP/SL Çiz & Takibe Al</span>
+              <span>TP/SL Çiz</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSpotlightAlert(null)}
-              className="px-1.5 py-0.5 rounded text-gray-400 hover:text-white text-xs cursor-pointer"
+              className="px-2 py-1 rounded text-gray-400 hover:text-white text-xs cursor-pointer"
               title="Kapat"
             >
               ✕
@@ -535,7 +566,7 @@ export default function SmartMoneyInflowRadar() {
 
       {/* Alt Satır: Şu An Piyasada En Çok Net Para Giren Coinler Şeridi */}
       {inflowList.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-0.5">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
           <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-300 whitespace-nowrap">
             <Zap size={11} />
             Şu An En Çok Para Girenler:

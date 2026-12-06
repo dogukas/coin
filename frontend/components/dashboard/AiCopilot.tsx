@@ -375,18 +375,18 @@ export default function AiCopilot() {
       </div>
 
       {/* ── Key Levels Mini Row ── */}
-      <div className="flex items-center justify-between text-[10px] font-mono bg-black/20 border border-white/5 rounded-lg px-2.5 py-1.5 text-gray-400">
+      <div className="grid grid-cols-3 gap-1.5 text-center sm:flex sm:items-center sm:justify-between text-[10px] font-mono bg-black/20 border border-white/5 rounded-lg px-2.5 py-1.5 text-gray-400">
         <div>
-          <span>Destek: </span>
-          <span className="text-white font-semibold">${formatNumber(analysis.keyLevels.support, 2)}</span>
+          <span className="block sm:inline">Destek: </span>
+          <span className="text-white font-semibold tabular-nums">${formatNumber(analysis.keyLevels.support, 2)}</span>
         </div>
         <div>
-          <span>Direnç: </span>
-          <span className="text-white font-semibold">${formatNumber(analysis.keyLevels.resistance, 2)}</span>
+          <span className="block sm:inline">Direnç: </span>
+          <span className="text-white font-semibold tabular-nums">${formatNumber(analysis.keyLevels.resistance, 2)}</span>
         </div>
         <div>
-          <span>Stop İhlal: </span>
-          <span className="text-amber-400 font-semibold">${formatNumber(analysis.keyLevels.invalidation, 2)}</span>
+          <span className="block sm:inline">Stop İhlal: </span>
+          <span className="text-amber-400 font-semibold tabular-nums">${formatNumber(analysis.keyLevels.invalidation, 2)}</span>
         </div>
       </div>
 
