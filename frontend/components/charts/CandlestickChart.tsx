@@ -4,6 +4,7 @@
 // Renders candlestick chart with volume, full EMA overlay paths, Bollinger Bands, VWAP, and interactive toggles
 
 import { useEffect, useRef, useState } from "react";
+import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import {
   createChart,
   createSeriesMarkers,
@@ -89,20 +90,59 @@ export default function CandlestickChart() {
   const candles = useDashboardStore((s) => s.candles);
   const signalData = useDashboardStore((s) => s.signalData);
 
-  // Indicator toggles state
+  // Indicator toggles state — clean institutional default (zero axis clutter; 1-click Pro mode or Katmanlar menu)
   const [toggles, setToggles] = useState({
     chartInfo: true,
-    vpvr: true,
-    liqMagnet: true,
+    vpvr: false,
+    liqMagnet: false,
     backtest: false,
     ema: true,
-    bb: true,
-    vwap: true,
+    bb: false,
+    vwap: false,
     signals: true,
-    obImpact: true,
+    obImpact: false,
     rsi: false,
     macd: false,
   });
+  const [layersMenuOpen, setLayersMenuOpen] = useState(false);
+
+  const activeLayerCount = Object.entries(toggles).filter(
+    ([k, v]) => k !== "backtest" && v
+  ).length;
+
+  const isProMode = toggles.vpvr && toggles.obImpact && toggles.liqMagnet;
+
+  const applyPreset = (mode: "clean" | "pro") => {
+    if (mode === "clean") {
+      setToggles({
+        chartInfo: true,
+        vpvr: false,
+        liqMagnet: false,
+        backtest: false,
+        ema: true,
+        bb: false,
+        vwap: false,
+        signals: true,
+        obImpact: false,
+        rsi: false,
+        macd: false,
+      });
+    } else {
+      setToggles({
+        chartInfo: true,
+        vpvr: true,
+        liqMagnet: true,
+        backtest: false,
+        ema: true,
+        bb: false,
+        vwap: true,
+        signals: true,
+        obImpact: true,
+        rsi: false,
+        macd: false,
+      });
+    }
+  };
 
   // Initialize chart
   useEffect(() => {
@@ -211,60 +251,54 @@ export default function CandlestickChart() {
       visible: false,
     });
 
-    // EMA lines (v5 API)
+    // EMA lines (v5 API) — values shown in top legend, right-axis labels disabled to prevent collision
     const ema20Series = chart.addSeries(LineSeries, {
       color: "#00bcd4", // Cyan
       lineWidth: 2,
-      title: "EMA20",
       priceLineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
       visible: toggles.ema,
     });
 
     const ema50Series = chart.addSeries(LineSeries, {
       color: "#ff9800", // Orange
       lineWidth: 2,
-      title: "EMA50",
       priceLineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
       visible: toggles.ema,
     });
 
     const ema200Series = chart.addSeries(LineSeries, {
-      color: "#b0bec5", // Light silver
+      color: "#94a3b8", // Slate silver
       lineWidth: 1,
-      title: "EMA200",
       priceLineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
       visible: toggles.ema,
     });
 
     // Bollinger Bands (v5 API)
     const bbUpper = chart.addSeries(LineSeries, {
-      color: "rgba(186, 104, 200, 0.75)",
+      color: "rgba(186, 104, 200, 0.7)",
       lineWidth: 1,
       lineStyle: 2, // Dashed
-      title: "BB Üst",
       priceLineVisible: false,
       lastValueVisible: false,
       visible: toggles.bb,
     });
 
     const bbMiddle = chart.addSeries(LineSeries, {
-      color: "rgba(186, 104, 200, 0.45)",
+      color: "rgba(186, 104, 200, 0.4)",
       lineWidth: 1,
       lineStyle: 3, // Dotted
-      title: "BB Orta",
       priceLineVisible: false,
       lastValueVisible: false,
       visible: toggles.bb,
     });
 
     const bbLower = chart.addSeries(LineSeries, {
-      color: "rgba(186, 104, 200, 0.75)",
+      color: "rgba(186, 104, 200, 0.7)",
       lineWidth: 1,
       lineStyle: 2, // Dashed
-      title: "BB Alt",
       priceLineVisible: false,
       lastValueVisible: false,
       visible: toggles.bb,
@@ -274,9 +308,8 @@ export default function CandlestickChart() {
     const vwapSeries = chart.addSeries(LineSeries, {
       color: "#e040fb",
       lineWidth: 2,
-      title: "VWAP",
       priceLineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
       visible: toggles.vwap,
     });
 
@@ -618,7 +651,7 @@ export default function CandlestickChart() {
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        title: `🛡️ Alış Duvarı $${formatVolume(bookImpact.topBidWall.usd)}`,
+        title: `Alış $${formatVolume(bookImpact.topBidWall.usd)}`,
       });
     }
 
@@ -629,7 +662,7 @@ export default function CandlestickChart() {
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        title: `🧱 Satış Duvarı $${formatVolume(bookImpact.topAskWall.usd)}`,
+        title: `Satış $${formatVolume(bookImpact.topAskWall.usd)}`,
       });
     }
   }, [bookImpact, toggles.obImpact, candles.length]);
@@ -743,7 +776,7 @@ export default function CandlestickChart() {
       swingLowLineRef.current = null;
     }
 
-    if (!toggles.chartInfo || candles.length < 10) return;
+    if (!toggles.obImpact || candles.length < 10) return;
 
     const windowCandles = candles.slice(-60);
     let maxHigh = -Infinity;
@@ -756,25 +789,25 @@ export default function CandlestickChart() {
     if (Number.isFinite(maxHigh) && maxHigh > 0) {
       swingHighLineRef.current = series.createPriceLine({
         price: maxHigh,
-        color: "rgba(251, 146, 60, 0.55)",
+        color: "rgba(251, 146, 60, 0.45)",
         lineWidth: 1,
         lineStyle: LineStyle.Dotted,
-        axisLabelVisible: true,
-        title: "📍 60M Tepe",
+        axisLabelVisible: false,
+        title: "60M Tepe",
       });
     }
 
     if (Number.isFinite(minLow) && minLow > 0) {
       swingLowLineRef.current = series.createPriceLine({
         price: minLow,
-        color: "rgba(56, 189, 248, 0.55)",
+        color: "rgba(56, 189, 248, 0.45)",
         lineWidth: 1,
         lineStyle: LineStyle.Dotted,
-        axisLabelVisible: true,
-        title: "📍 60M Dip",
+        axisLabelVisible: false,
+        title: "60M Dip",
       });
     }
-  }, [candles, toggles.chartInfo]);
+  }, [candles, toggles.obImpact]);
 
   // 4. Binance Vadeli (Futures) Açık Pozisyon (OI), Fonlama & Balina Long/Short İstihbaratı
   useEffect(() => {
@@ -844,30 +877,30 @@ export default function CandlestickChart() {
       pocLineRef.current = series.createPriceLine({
         price: volumeProfile.pocPrice,
         color: "rgba(217, 70, 239, 0.85)",
-        lineWidth: 2,
+        lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        title: `🧲 POC Adil Değer $${formatNumber(volumeProfile.pocPrice)}`,
+        title: "POC",
       });
     }
 
     if (toggles.liqMagnet && liqMagnet) {
       shortLiqLineRef.current = series.createPriceLine({
         price: liqMagnet.shortLiq25x.price,
-        color: "rgba(251, 113, 133, 0.78)",
+        color: "rgba(251, 113, 133, 0.72)",
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        title: `🔥 25x Short Tasfiye (+%${liqMagnet.shortLiq25x.distancePct.toFixed(1)})`,
+        title: `25x Short (+%${liqMagnet.shortLiq25x.distancePct.toFixed(1)})`,
       });
 
       longLiqLineRef.current = series.createPriceLine({
         price: liqMagnet.longLiq25x.price,
-        color: "rgba(52, 211, 153, 0.78)",
+        color: "rgba(52, 211, 153, 0.72)",
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
-        title: `💧 25x Long Tasfiye (-%${liqMagnet.longLiq25x.distancePct.toFixed(1)})`,
+        title: `25x Long (-%${liqMagnet.longLiq25x.distancePct.toFixed(1)})`,
       });
     }
   }, [candles.length, toggles.vpvr, toggles.liqMagnet, volumeProfile?.pocPrice, liqMagnet?.shortLiq25x.price, liqMagnet?.longLiq25x.price]);
@@ -949,68 +982,63 @@ export default function CandlestickChart() {
     swingLow = Math.min(...window60.map((c) => c.low));
   }
   const latestClose = latestCandle?.close ?? 0;
-  const distToHighPct =
-    swingHigh > 0 && latestClose > 0 ? ((swingHigh - latestClose) / latestClose) * 100 : 0;
-  const distToLowPct =
-    swingLow > 0 && latestClose > 0 ? ((latestClose - swingLow) / swingLow) * 100 : 0;
   const vwapDiffPct =
     ind?.vwap && latestClose > 0 ? ((latestClose - ind.vwap) / ind.vwap) * 100 : null;
 
   return (
     <div className="relative w-full h-full min-h-[340px] sm:min-h-[400px] flex-1 flex flex-col">
-      {/* Top Chart Controls & Legend */}
-      <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-1.5 p-2 px-2.5 sm:px-3 border-b border-white/5 bg-black/40 backdrop-blur-sm z-20">
-        {/* Left: Dynamic Live Indicator Values (Single horizontal scroll row on mobile) */}
-        <div className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar lg:flex-wrap text-[10px] sm:text-[11px] font-mono whitespace-nowrap">
+      {/* Clean Single-Row Top Bar: Active Legend + Countdown + Preset & Layers Dropdown */}
+      <div className="relative flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 border-b border-white/5 bg-black/40 backdrop-blur-sm z-30">
+        {/* Left: Compact Active Indicator Values + Live Candle Countdown */}
+        <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar text-[10px] sm:text-[11px] font-mono whitespace-nowrap min-w-0">
+          {candles.length > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-amber-300 font-bold tabular-nums shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+              {countdownText}
+            </span>
+          )}
+
           {toggles.ema && (
             <>
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#00bcd4" }} />
+              <span className="inline-flex items-center gap-1 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                 <span className="text-cyan-400 font-semibold">EMA20</span>
-                {ind?.ema_20 && (
-                  <span className="text-white/80 tabular-nums">{formatNumber(ind.ema_20)}</span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#ff9800" }} />
+                {ind?.ema_20 && <span className="text-white/80 tabular-nums">{formatNumber(ind.ema_20)}</span>}
+              </span>
+              <span className="inline-flex items-center gap-1 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                 <span className="text-amber-400 font-semibold">EMA50</span>
-                {ind?.ema_50 && (
-                  <span className="text-white/80 tabular-nums">{formatNumber(ind.ema_50)}</span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: "#b0bec5" }} />
-                <span className="text-gray-300 font-semibold">EMA200</span>
-                {ind?.ema_200 && (
-                  <span className="text-white/80 tabular-nums">{formatNumber(ind.ema_200)}</span>
-                )}
-              </div>
+                {ind?.ema_50 && <span className="text-white/80 tabular-nums">{formatNumber(ind.ema_50)}</span>}
+              </span>
+              <span className="hidden xl:inline-flex items-center gap-1 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                <span className="text-slate-300 font-semibold">200</span>
+                {ind?.ema_200 && <span className="text-white/70 tabular-nums">{formatNumber(ind.ema_200)}</span>}
+              </span>
             </>
           )}
 
-          {toggles.bb && ind?.bb_upper && ind?.bb_lower && (
-            <div className="flex items-center gap-1 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-purple-400" />
-              <span className="text-purple-300 font-semibold">BB</span>
-              <span className="text-white/60 tabular-nums text-[10px]">
-                [{formatNumber(ind.bb_lower)}-{formatNumber(ind.bb_upper)}]
-              </span>
-            </div>
-          )}
-
           {toggles.vwap && ind?.vwap && (
-            <div className="flex items-center gap-1 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-fuchsia-400" />
+            <span className="inline-flex items-center gap-1 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-400" />
               <span className="text-fuchsia-300 font-semibold">VWAP</span>
               <span className="text-white/80 tabular-nums">{formatNumber(ind.vwap)}</span>
-            </div>
+            </span>
+          )}
+
+          {toggles.bb && ind?.bb_upper && ind?.bb_lower && (
+            <span className="inline-flex items-center gap-1 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+              <span className="text-purple-300 font-semibold">BB</span>
+              <span className="text-white/60 tabular-nums text-[10px]">
+                {formatNumber(ind.bb_lower)}–{formatNumber(ind.bb_upper)}
+              </span>
+            </span>
           )}
 
           {toggles.obImpact && bookImpact && (
-            <div
-              className={`hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10px] shrink-0 ${
+            <span
+              className={`hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] shrink-0 ${
                 bookImpact.direction === "BULLISH"
                   ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                   : bookImpact.direction === "BEARISH"
@@ -1019,489 +1047,188 @@ export default function CandlestickChart() {
               }`}
               title={bookImpact.summaryText}
             >
-              <span className="font-sans font-bold">⚖️ {bookImpact.shortBadge}</span>
-              <span className="text-white/75 tabular-nums">
-                (${formatVolume(bookImpact.sampleOrderUsd)} →{" "}
-                <strong className="text-emerald-400">+%{bookImpact.buyImpactPct.toFixed(2)}</strong> /{" "}
-                <strong className="text-rose-400">-%{bookImpact.sellImpactPct.toFixed(2)}</strong>)
-              </span>
-            </div>
+              ⚖️ {bookImpact.shortBadge}
+            </span>
           )}
         </div>
 
-        {/* Right: Interactive Indicator Layer Toggles (Single scrollable strip on mobile) */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar lg:flex-wrap bg-black/50 p-1 rounded-xl border border-white/10 max-w-full">
-          <button
-            onClick={() => setToggles((t) => ({ ...t, chartInfo: !t.chartInfo }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.chartInfo
-                ? "bg-sky-500/20 text-sky-300 border border-sky-500/40 shadow-[0_0_8px_rgba(14,165,233,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="Grafik Üstü Canlı İnfo Katmanları & Mum Denetçisi"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.chartInfo ? "bg-sky-400" : "bg-gray-600"}`} />
-            İnfo
-          </button>
+        {/* Right: Clean / Pro Mode + Katmanlar Popover + Backtest */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="hidden sm:flex items-center bg-black/50 rounded-lg p-0.5 border border-white/10 text-[10px] font-semibold">
+            <button
+              type="button"
+              onClick={() => applyPreset("clean")}
+              className={`px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+                !isProMode ? "bg-white/12 text-white" : "text-gray-400 hover:text-white"
+              }`}
+            >
+              Temiz
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPreset("pro")}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+                isProMode ? "bg-emerald-500/20 text-emerald-300" : "text-gray-400 hover:text-white"
+              }`}
+            >
+              <Sparkles size={10} /> Pro
+            </button>
+          </div>
 
           <button
-            onClick={() => setToggles((t) => ({ ...t, vpvr: !t.vpvr }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.vpvr
-                ? "bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 shadow-[0_0_8px_rgba(217,70,239,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="Grafik Üstü Hacim Profili (VPVR) & POC Adil Değer Mıknatısı"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.vpvr ? "bg-fuchsia-400" : "bg-gray-600"}`} />
-            VPVR
-          </button>
-
-          <button
-            onClick={() => setToggles((t) => ({ ...t, liqMagnet: !t.liqMagnet }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.liqMagnet
-                ? "bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-[0_0_8px_rgba(244,63,94,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="25x / 50x Likidasyon (Tasfiye) Mıknatıs Bölgeleri"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.liqMagnet ? "bg-rose-400" : "bg-gray-600"}`} />
-            Likidasyon
-          </button>
-
-          <button
+            type="button"
             onClick={() => setToggles((t) => ({ ...t, backtest: !t.backtest }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-semibold border transition-colors cursor-pointer ${
               toggles.backtest
-                ? "bg-emerald-500/25 text-emerald-300 border border-emerald-500/50 shadow-[0_0_8px_rgba(16,185,129,0.3)]"
-                : "text-emerald-400/90 hover:text-emerald-300 border border-emerald-500/20 bg-emerald-500/10"
+                ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/45"
+                : "bg-white/[0.04] text-emerald-400/90 border-white/10 hover:border-emerald-500/35"
             }`}
-            title="Canlı Sinyal Geriye Dönük Test (Backtest) & Kazanma Oranı Karnesi"
+            title="Canlı Sinyal Backtest Karnesi"
           >
-            <span>🧪 Backtest</span>
-            {backtestReport && (
-              <strong className="tabular-nums text-white">
-                %{backtestReport.winRatePct.toFixed(0)}
-              </strong>
-            )}
+            <span>🧪</span>
+            <span className="hidden md:inline">Backtest</span>
+            {backtestReport && <strong className="tabular-nums text-white">%{backtestReport.winRatePct.toFixed(0)}</strong>}
           </button>
 
           <button
-            onClick={() => setToggles((t) => ({ ...t, ema: !t.ema }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.ema
-                ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-[0_0_8px_rgba(6,182,212,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
+            type="button"
+            onClick={() => setLayersMenuOpen((v) => !v)}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition-colors cursor-pointer ${
+              layersMenuOpen
+                ? "bg-sky-500/20 text-sky-200 border-sky-400/45"
+                : "bg-white/[0.05] text-gray-200 border-white/10 hover:bg-white/10"
             }`}
-            title="EMA 20/50/200 Çizgileri"
+            title="Grafik katmanlarını özelleştir"
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.ema ? "bg-cyan-400" : "bg-gray-600"}`} />
-            EMA
-          </button>
-
-          <button
-            onClick={() => setToggles((t) => ({ ...t, bb: !t.bb }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.bb
-                ? "bg-purple-500/20 text-purple-300 border border-purple-500/40 shadow-[0_0_8px_rgba(168,85,247,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="Bollinger Bantları (Volatilite Kanalı)"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.bb ? "bg-purple-400" : "bg-gray-600"}`} />
-            BB
-          </button>
-
-          <button
-            onClick={() => setToggles((t) => ({ ...t, vwap: !t.vwap }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.vwap
-                ? "bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 shadow-[0_0_8px_rgba(217,70,239,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="Hacim Ağırlıklı Ortalama Fiyat (VWAP)"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.vwap ? "bg-fuchsia-400" : "bg-gray-600"}`} />
-            VWAP
-          </button>
-
-          <button
-            onClick={() => setToggles((t) => ({ ...t, signals: !t.signals }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.signals
-                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_8px_rgba(16,185,129,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="Grafik Üzeri AL / SAT Okları"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.signals ? "bg-emerald-400" : "bg-gray-600"}`} />
-            Sinyal
-          </button>
-
-          <button
-            onClick={() => setToggles((t) => ({ ...t, obImpact: !t.obImpact }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.obImpact
-                ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_8px_rgba(245,158,11,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="Emir Defteri Fiyat Etkisi & Destek/Direnç Duvarları"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.obImpact ? "bg-amber-400" : "bg-gray-600"}`} />
-            Duvarlar
-          </button>
-
-          <button
-            onClick={() => setToggles((t) => ({ ...t, rsi: !t.rsi }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.rsi
-                ? "bg-violet-500/20 text-violet-300 border border-violet-500/40 shadow-[0_0_8px_rgba(139,92,246,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="RSI(14) Grafiği"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.rsi ? "bg-violet-400" : "bg-gray-600"}`} />
-            RSI
-          </button>
-
-          <button
-            onClick={() => setToggles((t) => ({ ...t, macd: !t.macd }))}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-mono font-medium transition-all cursor-pointer shrink-0 whitespace-nowrap ${
-              toggles.macd
-                ? "bg-blue-500/20 text-blue-300 border border-blue-500/40 shadow-[0_0_8px_rgba(59,130,246,0.25)]"
-                : "text-gray-400 hover:text-gray-200 border border-transparent"
-            }`}
-            title="MACD Grafiği"
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${toggles.macd ? "bg-blue-400" : "bg-gray-600"}`} />
-            MACD
+            <SlidersHorizontal size={11} />
+            <span>Katmanlar</span>
+            <span className="px-1 rounded bg-white/10 font-mono text-[9px] text-emerald-300">
+              {activeLayerCount}
+            </span>
           </button>
         </div>
+
+        {/* Katmanlar (Layers) Dropdown Popover */}
+        {layersMenuOpen && (
+          <div className="absolute right-2.5 top-full mt-1.5 w-[270px] sm:w-[310px] rounded-2xl border border-white/15 bg-[#0b0d14]/95 backdrop-blur-xl p-3 shadow-2xl z-40 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-white">
+                Grafik Katmanları
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => applyPreset("clean")}
+                  className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[10px] text-gray-300 cursor-pointer"
+                >
+                  Sıfırla
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLayersMenuOpen(false)}
+                  className="p-1 rounded bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer"
+                  aria-label="Kapat"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+              {(
+                [
+                  { key: "ema", label: "EMA 20/50/200", dot: "bg-cyan-400" },
+                  { key: "signals", label: "AL / SAT Okları", dot: "bg-emerald-400" },
+                  { key: "bb", label: "Bollinger (BB)", dot: "bg-purple-400" },
+                  { key: "vwap", label: "VWAP Çizgisi", dot: "bg-fuchsia-400" },
+                  { key: "vpvr", label: "VPVR & POC", dot: "bg-fuchsia-400" },
+                  { key: "obImpact", label: "Emir Duvarları", dot: "bg-amber-400" },
+                  { key: "liqMagnet", label: "25x Likidasyon", dot: "bg-rose-400" },
+                  { key: "chartInfo", label: "Alt Telemetri", dot: "bg-sky-400" },
+                  { key: "rsi", label: "RSI Alt Panel", dot: "bg-violet-400" },
+                  { key: "macd", label: "MACD Alt Panel", dot: "bg-blue-400" },
+                ] as const
+              ).map((item) => {
+                const on = toggles[item.key];
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setToggles((t) => ({ ...t, [item.key]: !t[item.key] }))}
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-left font-medium transition-colors cursor-pointer ${
+                      on
+                        ? "bg-white/10 border-white/20 text-white"
+                        : "bg-white/[0.02] border-white/5 text-gray-400 hover:text-gray-200"
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${on ? item.dot : "bg-gray-700"}`} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Chart Canvas */}
-      <div className="relative flex-1 w-full min-h-[280px] sm:min-h-[360px]">
-        {/* Grafik Üstü Sol HUD: Canlı / Seçili Mum Denetçisi (OHLCV) — Mobilde tek kompakt şerit, masaüstünde tam telemetri */}
-        {toggles.chartInfo && inspectedCandle && (
-          <div className="absolute top-2 left-2 sm:top-2.5 sm:left-3 z-10 pointer-events-none flex flex-col gap-1.5 max-w-[calc(100%-70px)] sm:max-w-[calc(100%-240px)]">
-            {/* Satır 1: Crosshair (İmleç) Canlı Mum Denetçisi */}
-            <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-2.5 gap-y-0.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-[#08090b]/80 border border-white/10 backdrop-blur-md shadow-lg text-[9px] sm:text-[10px] font-mono">
-              <span
-                className={`px-1.5 py-0.5 rounded font-sans font-bold text-[8px] sm:text-[9px] tracking-wide ${
-                  isHoveringHistorical
-                    ? "bg-sky-500/20 text-sky-300 border border-sky-500/30"
-                    : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                }`}
-              >
-                {isHoveringHistorical ? `🔍 ${candleTimeLabel}` : "🟢 CANLI"}
+      <div className="relative flex-1 w-full min-h-[260px] sm:min-h-[320px]">
+        {/* Minimal 1-Line OHLCV Overlay (TradingView style — never covers candles) */}
+        {inspectedCandle && (
+          <div className="absolute top-2 left-2.5 z-10 pointer-events-none max-w-[calc(100%-75px)]">
+            <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1 rounded-lg bg-[#08090b]/70 border border-white/[0.07] backdrop-blur-sm text-[9px] sm:text-[10px] font-mono">
+              <span className={isHoveringHistorical ? "text-sky-300 font-bold" : "text-emerald-400 font-bold"}>
+                {isHoveringHistorical ? candleTimeLabel : "● CANLI"}
               </span>
-
               <span className="hidden sm:inline text-gray-400">
-                A: <strong className="text-white tabular-nums">${formatNumber(inspectedCandle.open)}</strong>
+                A:<b className="text-white tabular-nums ml-0.5">${formatNumber(inspectedCandle.open)}</b>
               </span>
               <span className="text-gray-400">
-                Y: <strong className="text-emerald-400 tabular-nums">${formatNumber(inspectedCandle.high)}</strong>
+                Y:<b className="text-emerald-400 tabular-nums ml-0.5">${formatNumber(inspectedCandle.high)}</b>
               </span>
               <span className="text-gray-400">
-                D: <strong className="text-rose-400 tabular-nums">${formatNumber(inspectedCandle.low)}</strong>
+                D:<b className="text-rose-400 tabular-nums ml-0.5">${formatNumber(inspectedCandle.low)}</b>
               </span>
               <span className="text-gray-400">
-                K: <strong className="text-white tabular-nums">${formatNumber(inspectedCandle.close)}</strong>
+                K:<b className="text-white tabular-nums ml-0.5">${formatNumber(inspectedCandle.close)}</b>
               </span>
-
-              <span
-                className={`px-1.5 py-0.5 rounded font-bold tabular-nums ${
-                  candleChangePct >= 0
-                    ? "bg-emerald-500/15 text-emerald-400"
-                    : "bg-rose-500/15 text-rose-400"
-                }`}
-              >
+              <span className={`font-bold tabular-nums ${candleChangePct >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
                 {candleChangePct >= 0 ? "+" : ""}
                 {candleChangePct.toFixed(2)}%
               </span>
-
-              <span className="hidden sm:inline text-gray-400">
-                Hacim: <strong className="text-cyan-300 tabular-nums">${formatVolume(candleUsdVol)}</strong>
+              <span className="hidden md:inline text-gray-400">
+                Hacim:<b className="text-cyan-300 tabular-nums ml-0.5">${formatVolume(candleUsdVol)}</b>
               </span>
-
-              {/* Mum Kapanış Sayacı (Mobilde kompakt burada gösterilir) */}
-              <span className="sm:hidden text-amber-300 font-bold tabular-nums">
-                ⏱ {countdownText}
-              </span>
-
-              {/* Mum İçi Alıcı / Satıcı Baskı Mini Barı */}
-              <div className="hidden md:flex items-center gap-1.5 pl-1 border-l border-white/10">
-                <span className="text-emerald-400 font-bold tabular-nums">
-                  Alıcı %{candleBuyRatioPct.toFixed(0)}
-                </span>
-                <div className="w-12 h-1.5 rounded-full bg-rose-500/40 overflow-hidden flex">
-                  <div
-                    className="h-full bg-emerald-400 transition-all duration-200"
-                    style={{ width: `${Math.min(100, Math.max(0, candleBuyRatioPct))}%` }}
-                  />
-                </div>
-                <span className="text-rose-400 font-bold tabular-nums">
-                  %{(100 - candleBuyRatioPct).toFixed(0)}
-                </span>
-              </div>
-
-              {/* 3. Otomatik Mum Formasyonu Rozeti */}
               {candlePattern && (
-                <span
-                  className={`hidden sm:inline-flex px-1.5 py-0.5 rounded font-sans font-bold text-[9px] border ${
-                    candlePattern.tone === "BULL"
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/35"
-                      : candlePattern.tone === "BEAR"
-                      ? "bg-rose-500/20 text-rose-300 border-rose-500/35"
-                      : "bg-amber-500/20 text-amber-300 border-amber-500/35"
-                  }`}
-                >
-                  {candlePattern.icon} {candlePattern.name}
+                <span className="hidden sm:inline text-amber-300 font-sans font-bold">
+                  • {candlePattern.icon} {candlePattern.name}
                 </span>
               )}
-
-              {/* Grafik Üstü Anlık Sağlam Para Girişi Rozeti */}
               {isHeavyMoneyEntering && (
-                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-emerald-400 text-black font-sans font-extrabold text-[9px] tracking-wide animate-pulse shadow-[0_0_12px_rgba(16,185,129,0.5)]">
-                  🚨 SAĞLAM PARA GİRİŞİ ({inspectedVolSpikeMult.toFixed(1)}x Hacim • %{candleBuyRatioPct.toFixed(0)} Alıcı)
+                <span className="px-1.5 py-px rounded bg-emerald-400 text-black font-sans font-extrabold text-[8px] sm:text-[9px]">
+                  🚨 PARA GİRİŞİ {inspectedVolSpikeMult.toFixed(1)}x
                 </span>
-              )}
-            </div>
-
-            {/* Satır 2: Grafik Üstü Teknik & Akıllı Para (CVD) & 60M Kanal Telemetrisi (sm+ ekranlarda açık) */}
-            <div className="hidden sm:flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-              {signalData && (
-                <div
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border backdrop-blur-md ${
-                    signalData.score >= 58
-                      ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
-                      : signalData.score <= 42
-                      ? "bg-rose-500/15 border-rose-500/30 text-rose-300"
-                      : "bg-[#08090b]/80 border-white/10 text-amber-300"
-                  }`}
-                >
-                  <span className="font-sans font-bold">🎯 {signalData.label}</span>
-                  <span className="text-white/80 tabular-nums">({signalData.score}P)</span>
-                </div>
-              )}
-
-              {ind?.rsi !== null && ind?.rsi !== undefined && (
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#08090b]/80 border border-white/10 backdrop-blur-md text-gray-300">
-                  <span>
-                    RSI:{" "}
-                    <strong
-                      className={`tabular-nums ${
-                        ind.rsi >= 70
-                          ? "text-rose-400"
-                          : ind.rsi <= 30
-                          ? "text-emerald-400"
-                          : "text-violet-300"
-                      }`}
-                    >
-                      {ind.rsi.toFixed(1)}
-                    </strong>
-                  </span>
-                  {vwapDiffPct !== null && (
-                    <>
-                      <span className="text-white/20">•</span>
-                      <span>
-                        VWAP:{" "}
-                        <strong
-                          className={`tabular-nums ${
-                            vwapDiffPct >= 0 ? "text-emerald-400" : "text-rose-400"
-                          }`}
-                        >
-                          {vwapDiffPct >= 0 ? "+" : ""}
-                          {vwapDiffPct.toFixed(2)}% ({vwapDiffPct >= 0 ? "Üstü" : "Altı"})
-                        </strong>
-                      </span>
-                    </>
-                  )}
-                </div>
-              )}
-
-              <div
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border backdrop-blur-md ${
-                  netCvdUsd >= 0
-                    ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
-                    : "bg-rose-500/10 border-rose-500/25 text-rose-300"
-                }`}
-              >
-                <span className="font-sans font-semibold">🕵️‍♂️ 16m Net Akış:</span>
-                <strong className="tabular-nums">
-                  {netCvdUsd >= 0 ? "+" : "-"}${formatVolume(Math.abs(netCvdUsd))}
-                </strong>
-                <span className="text-[9px] opacity-80 font-sans">
-                  ({netCvdUsd >= 0 ? "Alıcı Baskın" : "Satıcı Baskın"})
-                </span>
-              </div>
-
-              {swingHigh > 0 && swingLow > 0 && (
-                <div className="hidden lg:flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#08090b]/80 border border-white/10 backdrop-blur-md text-gray-300">
-                  <span>
-                    📍 60M Tepe:{" "}
-                    <strong className="text-amber-300 tabular-nums">${formatNumber(swingHigh)}</strong>{" "}
-                    <span className="text-gray-500">(-%{distToHighPct.toFixed(2)})</span>
-                  </span>
-                  <span className="text-white/20">•</span>
-                  <span>
-                    📍 60M Dip:{" "}
-                    <strong className="text-sky-300 tabular-nums">${formatNumber(swingLow)}</strong>{" "}
-                    <span className="text-gray-500">(+%{distToLowPct.toFixed(2)})</span>
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Satır 3: Smart Money (ICT BOS/CHoCH/FVG) + Likidasyon Mıknatısı + POC + Vadeli (Futures) Şeridi (md+ ekranlarda açık) */}
-            <div className="hidden md:flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-              {smartMoney && (
-                <div
-                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded-lg border backdrop-blur-md ${
-                    smartMoney.structureTone === "BULL"
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                      : smartMoney.structureTone === "BEAR"
-                      ? "bg-rose-500/10 border-rose-500/30 text-rose-300"
-                      : "bg-[#08090b]/80 border-white/10 text-gray-300"
-                  }`}
-                >
-                  <span className="font-sans font-bold">{smartMoney.structureLabel}</span>
-                  {smartMoney.nearestFvg && (
-                    <>
-                      <span className="text-white/20">•</span>
-                      <span className="text-[9px]">
-                        🕯️ {smartMoney.nearestFvg.type === "BULL_FVG" ? "Alış FVG" : "Satış FVG"}:{" "}
-                        <strong className="text-white tabular-nums">
-                          ${formatNumber(smartMoney.nearestFvg.mid)}
-                        </strong>
-                      </span>
-                    </>
-                  )}
-                  {smartMoney.bbSqueeze && (
-                    <span className="px-1 py-0.2 rounded bg-purple-500/30 text-purple-200 font-sans font-bold text-[9px]">
-                      💥 BB Sıkışma
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {liqMagnet && (
-                <div
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border backdrop-blur-md ${
-                    liqMagnet.nearestMagnet === "SHORT_SQUEEZE"
-                      ? "bg-rose-500/15 border-rose-500/30 text-rose-200"
-                      : "bg-cyan-500/15 border-cyan-500/30 text-cyan-200"
-                  }`}
-                >
-                  <span className="font-sans font-bold">
-                    {liqMagnet.nearestMagnet === "SHORT_SQUEEZE"
-                      ? "🔥 25x Short Mıknatıs:"
-                      : "💧 25x Long Mıknatıs:"}
-                  </span>
-                  <strong className="tabular-nums">${formatNumber(liqMagnet.nearestPrice)}</strong>
-                  <span className="text-[9px] opacity-80">
-                    ({liqMagnet.nearestMagnet === "SHORT_SQUEEZE" ? "+" : "-"}%
-                    {liqMagnet.nearestDistancePct.toFixed(2)})
-                  </span>
-                </div>
-              )}
-
-              {volumeProfile && (
-                <div className="hidden md:flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#08090b]/80 border border-fuchsia-500/30 backdrop-blur-md text-fuchsia-300">
-                  <span className="font-sans font-bold">🧲 POC:</span>
-                  <strong className="text-white tabular-nums">
-                    ${formatNumber(volumeProfile.pocPrice)}
-                  </strong>
-                  <span className="text-[9px] text-fuchsia-200/80">
-                    ({volumeProfile.pocDiffPct >= 0 ? "+" : ""}
-                    {volumeProfile.pocDiffPct.toFixed(2)}%)
-                  </span>
-                </div>
-              )}
-
-              {futuresIntel?.available && (
-                <div className="hidden xl:flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#08090b]/85 border border-amber-500/30 backdrop-blur-md text-gray-200">
-                  <span className="text-amber-300 font-sans font-bold">⚡ Vadeli:</span>
-                  <span>
-                    Fonlama{" "}
-                    <strong
-                      className={`tabular-nums ${
-                        futuresIntel.fundingRatePct < 0 ? "text-emerald-400" : "text-amber-300"
-                      }`}
-                    >
-                      {futuresIntel.fundingRatePct >= 0 ? "+" : ""}
-                      {futuresIntel.fundingRatePct.toFixed(4)}%
-                    </strong>
-                  </span>
-                  <span className="text-white/20">•</span>
-                  <span>
-                    OI:{" "}
-                    <strong className="text-cyan-300 tabular-nums">
-                      ${formatVolume(futuresIntel.openInterestUsd)}
-                    </strong>
-                  </span>
-                  <span className="text-white/20">•</span>
-                  <span>
-                    🐋 Balina:{" "}
-                    <strong
-                      className={`tabular-nums ${
-                        futuresIntel.whaleLongPct >= 50 ? "text-emerald-400" : "text-rose-400"
-                      }`}
-                    >
-                      %{futuresIntel.whaleLongPct.toFixed(0)} Long
-                    </strong>
-                  </span>
-                </div>
               )}
             </div>
           </div>
         )}
 
-        {/* Grafik Üstü Sağ HUD: Canlı Mum Kapanış Sayacı & Oynaklık (ATR) Rozeti */}
-        {toggles.chartInfo && candles.length > 0 && (
-          <div className="absolute top-2.5 right-[78px] z-10 pointer-events-none hidden sm:flex flex-col items-end gap-1">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#08090b]/85 border border-white/10 backdrop-blur-md shadow-lg text-[10px] font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-              <span className="text-gray-400 font-sans">⏱️ {activeInterval} Kapanış:</span>
-              <strong className="text-amber-300 tabular-nums">{countdownText}</strong>
-            </div>
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#08090b]/80 border border-white/10 backdrop-blur-md text-[9px] font-mono text-gray-400">
-              <span>⚡ Oynaklık (14m):</span>
-              <strong className="text-cyan-300 tabular-nums">%{avgRangePct.toFixed(2)}/mum</strong>
-            </div>
-          </div>
-        )}
-
-        {/* 2. Sağ Kenar Yatay Hacim Profili (VPVR) Histogram Katmanı */}
+        {/* Subtle Right-Edge VPVR Histogram (Only when enabled) */}
         {toggles.vpvr && volumeProfile && (
           <div
-            className="absolute top-12 sm:top-16 bottom-9 sm:bottom-11 right-[54px] sm:right-[66px] w-12 sm:w-24 md:w-28 z-10 pointer-events-none flex flex-col justify-between gap-[2px] opacity-75 sm:opacity-80"
-            title={`POC (Adil Değer): $${formatNumber(volumeProfile.pocPrice)} | Değer Alanı: $${formatNumber(volumeProfile.valPrice)} - $${formatNumber(volumeProfile.vahPrice)}`}
+            className="absolute top-10 bottom-8 right-[60px] sm:right-[68px] w-12 sm:w-16 z-10 pointer-events-none flex flex-col justify-between gap-[2px] opacity-45"
+            title={`POC: $${formatNumber(volumeProfile.pocPrice)}`}
           >
             {volumeProfile.bins.map((bin) => (
-              <div
-                key={bin.index}
-                className="w-full flex-1 flex items-center justify-end"
-              >
+              <div key={bin.index} className="w-full flex-1 flex items-center justify-end">
                 <div
-                  className={`h-full rounded-l-sm overflow-hidden flex transition-all duration-300 ${
-                    bin.isPoc
-                      ? "ring-1 ring-fuchsia-400 shadow-[0_0_8px_rgba(217,70,239,0.65)]"
-                      : bin.isValueArea
-                      ? "opacity-85"
-                      : "opacity-40"
+                  className={`h-full rounded-l-sm overflow-hidden flex ${
+                    bin.isPoc ? "ring-1 ring-fuchsia-400" : bin.isValueArea ? "opacity-85" : "opacity-40"
                   }`}
                   style={{ width: `${Math.max(6, bin.widthPct)}%` }}
                 >
-                  <div
-                    className="h-full bg-emerald-400/75"
-                    style={{ width: `${bin.buyRatioPct}%` }}
-                  />
-                  <div
-                    className="h-full bg-rose-400/75"
-                    style={{ width: `${100 - bin.buyRatioPct}%` }}
-                  />
+                  <div className="h-full bg-emerald-400/75" style={{ width: `${bin.buyRatioPct}%` }} />
+                  <div className="h-full bg-rose-400/75" style={{ width: `${100 - bin.buyRatioPct}%` }} />
                 </div>
               </div>
             ))}
@@ -1615,6 +1342,106 @@ export default function CandlestickChart() {
 
         <div ref={chartContainerRef} className="absolute inset-0" />
       </div>
+
+      {/* Dedicated Bottom Smart-Money Telemetry Strip (Outside the candles — zero clutter!) */}
+      {toggles.chartInfo && candles.length > 0 && (
+        <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar px-3 py-1.5 border-t border-white/5 bg-black/35 text-[10px] font-mono whitespace-nowrap">
+          {ind?.rsi !== null && ind?.rsi !== undefined && (
+            <span className="text-gray-400 shrink-0">
+              RSI{" "}
+              <b className={ind.rsi >= 70 ? "text-rose-400" : ind.rsi <= 30 ? "text-emerald-400" : "text-violet-300"}>
+                {ind.rsi.toFixed(1)}
+              </b>
+            </span>
+          )}
+
+          {vwapDiffPct !== null && (
+            <span className="text-gray-400 shrink-0">
+              VWAP{" "}
+              <b className={vwapDiffPct >= 0 ? "text-emerald-400" : "text-rose-400"}>
+                {vwapDiffPct >= 0 ? "+" : ""}
+                {vwapDiffPct.toFixed(2)}%
+              </b>
+            </span>
+          )}
+
+          <span className="text-white/15">|</span>
+
+          <span className="text-gray-400 shrink-0">
+            16m CVD{" "}
+            <b className={netCvdUsd >= 0 ? "text-emerald-400" : "text-rose-400"}>
+              {netCvdUsd >= 0 ? "+" : "-"}${formatVolume(Math.abs(netCvdUsd))}
+            </b>
+          </span>
+
+          {smartMoney && (
+            <>
+              <span className="text-white/15">|</span>
+              <span
+                className={`font-sans font-semibold shrink-0 ${
+                  smartMoney.structureTone === "BULL"
+                    ? "text-emerald-300"
+                    : smartMoney.structureTone === "BEAR"
+                    ? "text-rose-300"
+                    : "text-gray-300"
+                }`}
+              >
+                {smartMoney.structureLabel}
+              </span>
+              {smartMoney.nearestFvg && (
+                <span className="text-gray-400 shrink-0">
+                  FVG <b className="text-white">${formatNumber(smartMoney.nearestFvg.mid)}</b>
+                </span>
+              )}
+            </>
+          )}
+
+          {volumeProfile && (
+            <>
+              <span className="text-white/15">|</span>
+              <span className="text-fuchsia-300 shrink-0">
+                POC <b className="text-white">${formatNumber(volumeProfile.pocPrice)}</b>
+              </span>
+            </>
+          )}
+
+          {liqMagnet && (
+            <>
+              <span className="text-white/15">|</span>
+              <span className={liqMagnet.nearestMagnet === "SHORT_SQUEEZE" ? "text-rose-300 shrink-0" : "text-cyan-300 shrink-0"}>
+                25x {liqMagnet.nearestMagnet === "SHORT_SQUEEZE" ? "Short" : "Long"}{" "}
+                <b>${formatNumber(liqMagnet.nearestPrice)}</b>
+              </span>
+            </>
+          )}
+
+          {swingHigh > 0 && swingLow > 0 && (
+            <>
+              <span className="text-white/15">|</span>
+              <span className="text-gray-400 shrink-0">
+                60M <b className="text-sky-300">${formatNumber(swingLow)}</b>–<b className="text-amber-300">${formatNumber(swingHigh)}</b>
+              </span>
+            </>
+          )}
+
+          <span className="text-white/15">|</span>
+          <span className="text-gray-400 shrink-0">
+            ATR <b className="text-cyan-300">%{avgRangePct.toFixed(2)}</b>
+          </span>
+
+          {futuresIntel?.available && (
+            <>
+              <span className="text-white/15">|</span>
+              <span className="text-amber-300 shrink-0">
+                OI <b>${formatVolume(futuresIntel.openInterestUsd)}</b> · Balina{" "}
+                <b className={futuresIntel.whaleLongPct >= 50 ? "text-emerald-400" : "text-rose-400"}>
+                  %{futuresIntel.whaleLongPct.toFixed(0)}L
+                </b>
+              </span>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
