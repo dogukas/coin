@@ -4,24 +4,31 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const endpoint = searchParams.get("endpoint");
-    const symbol = searchParams.get("symbol") || "BTCUSDT";
+    const symbol = (searchParams.get("symbol") || "").trim().toUpperCase();
 
     let url = "";
     if (endpoint === "ticker") {
-      url = "https://api.mexc.com/api/v3/ticker/24hr";
+      url = symbol
+        ? `https://api.mexc.com/api/v3/ticker/24hr?symbol=${encodeURIComponent(symbol)}`
+        : "https://api.mexc.com/api/v3/ticker/24hr";
     } else if (endpoint === "price") {
       // Hafif: sadece {symbol, price} — 24s istatistik yok
       url = "https://api.mexc.com/api/v3/ticker/price";
     } else if (endpoint === "klines") {
-      const interval = searchParams.get("interval") || "15m";
+      const rawInterval = searchParams.get("interval") || "15m";
+      // MEXC Spot v3 uses "60m" instead of "1h"
+      const interval = rawInterval === "1h" ? "60m" : rawInterval;
       const limit = searchParams.get("limit") || "100";
-      url = `https://api.mexc.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+      const sym = symbol || "BTCUSDT";
+      url = `https://api.mexc.com/api/v3/klines?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(interval)}&limit=${encodeURIComponent(limit)}`;
     } else if (endpoint === "depth") {
       const limit = searchParams.get("limit") || "20";
-      url = `https://api.mexc.com/api/v3/depth?symbol=${symbol}&limit=${limit}`;
+      const sym = symbol || "BTCUSDT";
+      url = `https://api.mexc.com/api/v3/depth?symbol=${encodeURIComponent(sym)}&limit=${encodeURIComponent(limit)}`;
     } else if (endpoint === "deals") {
       const limit = searchParams.get("limit") || "40";
-      url = `https://api.mexc.com/api/v3/trades?symbol=${symbol}&limit=${limit}`;
+      const sym = symbol || "BTCUSDT";
+      url = `https://api.mexc.com/api/v3/trades?symbol=${encodeURIComponent(sym)}&limit=${encodeURIComponent(limit)}`;
     } else {
       return NextResponse.json({ error: "Unknown endpoint" }, { status: 400 });
     }
